@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.5 (2026-12-02)
+
+- Changelog wording only. No change to behaviour.
+
 ## 0.24.4 (2026-12-02)
 
 - Tool descriptions now use generic examples (a loan-eligibility domain, income and affordability sections) in place of the earlier domain-specific ones, in the parameter hints for domain identifiers, section names and expected sections. Wording only; no change to tool names, parameters or behaviour.
@@ -225,9 +229,7 @@
   `GET /api/v1/public/usage`, so an agent authoring inside Claude Code / Cursor /
   Windsurf can see and report the developer's remaining `generate` budget before a
   429. New `AethisClient.usage()`; tenant-scoped (requires an API key).
-  (epic aethis-workspace#552)
-- Requires aethis-core with the `/api/v1/public/usage` endpoint live (epic #552
-  P2). The public npm release of this version is held until that endpoint is live
+- Requires aethis-core with the `/api/v1/public/usage` endpoint live. The public npm release of this version is held until that endpoint is live
   on `api.aethis.ai`.
 
 ## 0.14.0 (2026-07-20)
@@ -237,7 +239,7 @@
   exists, writes a one-line notice to its stderr log (visible in your MCP
   host's server logs) pointing at the
   [Releases page](https://github.com/Aethis-ai/aethis-mcp/releases) for
-  what's new (workspace epic #537, aethis-mcp#61). Non-blocking — the check
+  what's new (aethis-mcp#61). Non-blocking — the check
   runs in the background and never delays server startup — and fail-silent
   on any network error or timeout. Opt out with
   `AETHIS_DISABLE_UPDATE_CHECK=1` (mirrors the same variable in aethis-cli);
@@ -246,16 +248,16 @@
   Release for each published tag, using that version's CHANGELOG section as the
   notes body (idempotent create-or-skip). Introduces the Releases channel on
   this repo — the subscribe-able "watch → releases" channel for the unified
-  developer changelog (workspace epic #526, aethis-mcp#59). CI-only; no runtime
+  developer changelog (aethis-mcp#59). CI-only; no runtime
   or package change on its own.
 
 ## 0.13.0 (2026-07-19)
 
-Adds the Authoring Coach surface to MCP (aethis-mcp#57, workspace epic #514) —
+Adds the Authoring Coach surface to MCP (aethis-mcp#57) —
 skill-building feedback for rule authors, advisory only, never a gate.
 
 **Engine gate:** the `POST /api/v1/public/projects/{id}/review` endpoint and the
-ambient `review_hint` fields are produced by aethis-core (epic phases P1/P4).
+ambient `review_hint` fields are produced by aethis-core.
 This release must not be published to npm until that endpoint is live on
 `api.aethis.ai`; a released client calling a not-yet-deployed route would 404.
 
@@ -270,8 +272,8 @@ This release must not be published to npm until that endpoint is live on
   coaching) is fenced with `fenceUntrusted` before it reaches the model.
 - **Ambient `review_hint` render.** `aethis_generate_and_test`, `aethis_refine`,
   and `aethis_publish` now render a one-line coach hint when the server includes
-  one on the response. The hint is computed entirely server-side (aethis-core
-  P4); the client only renders it (fenced), never computes it.
+  one on the response. The hint is computed entirely server-side (by the
+  engine); the client only renders it (fenced), never computes it.
 - **`X-Aethis-Client: mcp/<version>` on every request.** The client now sends a
   per-surface identifier header so the engine can attribute telemetry (e.g.
   `review_hint`-shown counts) to MCP vs CLI vs SDK.
@@ -287,7 +289,7 @@ This release must not be published to npm until that endpoint is live on
 ## 0.12.0 (2026-07-17)
 
 Propagates the aethis-core 0.37–0.40 authoring batch to the MCP surface
-(aethis-mcp#49, workspace epic #327). Engine gate: live on `api.aethis.ai`
+(aethis-mcp#49). Engine gate: live on `api.aethis.ai`
 0.45.2, confirmed via the drift suite's live-alignment checks before this
 release.
 
@@ -452,7 +454,7 @@ read path that could answer.
 
 ## 0.7.2 (2026-05-26)
 
-- **chore(server): tighten MCP instructions against decision extrapolation.** Adds a "Reporting decisions" section to the server `instructions` block (visible to every client model as part of its system prompt on connect). New rules forbid asserting facts that are not in the tool response, generalising a single-ruleset decision to a composite outcome, naming rulesets/rulebooks not yet observed in the session, and offering follow-up calls against unverified slugs. Triggered by a real user trace where a model summarising a `uk-fsm-child-eligibility` decision closed with an offer to run the broader `aethis/uk-fsm` rulebook "to get the complete household-level decision" — the rulebook exists but currently 422s on prod (empty `ruleset_refs`, see aethis-core#90), so the offer overstated what would actually happen. Advisory, not enforced — but client models reliably honour `instructions` blocks.
+- **chore(server): tighten MCP instructions against decision extrapolation.** Adds a "Reporting decisions" section to the server `instructions` block (visible to every client model as part of its system prompt on connect). New rules forbid asserting facts that are not in the tool response, generalising a single-ruleset decision to a composite outcome, naming rulesets/rulebooks not yet observed in the session, and offering follow-up calls against unverified slugs. Triggered by a real user trace where a model summarising a `uk-fsm-child-eligibility` decision closed with an offer to run the broader `aethis/uk-fsm` rulebook "to get the complete household-level decision" — the rulebook exists but currently 422s on prod (empty `ruleset_refs`), so the offer overstated what would actually happen. Advisory, not enforced — but client models reliably honour `instructions` blocks.
 
 ## 0.7.1 (2026-05-22)
 
@@ -690,7 +692,7 @@ First version published to npm since 0.2.2. The `v0.2.3` tag exists in git but p
 
 - **Better error messages on generation failure.** Failed jobs now surface classified error details (invalid key, rate limit, connection failure) instead of "unknown error".
 - Sends both `X-Anthropic-Key` and `X-OpenAI-Key` headers for backwards compatibility with older API versions.
-- **`aethis_explain_failure` clarification.** Tool docs now note that `ruleset_id` must be the concrete ID from a `/decide` envelope; slugs are not yet resolved on this endpoint (tracked in aethis-core#51).
+- **`aethis_explain_failure` clarification.** Tool docs now note that `ruleset_id` must be the concrete ID from a `/decide` envelope; slugs are not yet resolved on this endpoint.
 
 ### Docs
 
