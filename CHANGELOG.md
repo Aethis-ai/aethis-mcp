@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.4 (2026-12-02)
+
+- Tool descriptions now use generic examples (a loan-eligibility domain, income and affordability sections) in place of the earlier domain-specific ones, in the parameter hints for domain identifiers, section names and expected sections. Wording only; no change to tool names, parameters or behaviour.
+- Tests and docs use the same generic examples, and the staging integration lane picks its showcase ruleset from an allowlist of the public spacecraft and finite-state-machine rulesets.
+
 ## 0.24.3 (2026-11-16)
 
 - Test-only. The nightly staging lane now waits out a cold staging start instead of going red without a drift signal: the drift suite's OpenAPI fetch gets three 60-second attempts on the nightly (the PR gate keeps its short budget), its hook timeout rises to match, and the workflow probes staging with retries before the suite so an unreachable engine fails with a clear message. No change to the server or its tools.
@@ -495,8 +500,8 @@ Companion to aethis-core v0.18.0's `PublishRequest.name` field.
 
 - `aethis_publish` tool now accepts an optional `name` parameter. When
   supplied, it overrides the section name stored on the ruleset (default
-  is a titlecase of `section_id`, e.g. `"english_language"` →
-  `"English Language"`). Section names are surfaced in rulebook
+  is a titlecase of `section_id`, e.g. `"income_check"` →
+  `"Income Check"`). Section names are surfaced in rulebook
   responses so end users can see which sections compose a rulebook.
 - `AethisClient.publish()` now accepts a third `name?: string` argument
   and includes it in the POST body when set.
@@ -518,8 +523,8 @@ Surface the human-readable section `name` in `aethis_list_rulesets` and
 already forwarded every API field verbatim via `JSON.stringify`, so the
 data was reaching the LLM, but the tool descriptions didn't advertise
 the field. The descriptions now mention `name` so models know to read
-and surface it to users (e.g. "Knowledge of language and life in the
-UK" instead of just `b_123…`).
+and surface it to users (e.g. "Income and affordability"
+instead of just `b_123…`).
 
 ### Changed
 
@@ -706,7 +711,7 @@ First version published to npm since 0.2.2. The `v0.2.3` tag exists in git but p
 
 ### New Tools
 
-- **`aethis_add_domain_guidance`** — Add cross-section guidance hints at domain level (e.g. `uk_citizenship`). Applies automatically to all projects in the domain during generation.
+- **`aethis_add_domain_guidance`** — Add cross-section guidance hints at domain level (e.g. `loan_eligibility`). Applies automatically to all projects in the domain during generation.
 - **`aethis_list_domain_guidance`** — List all active domain-level guidance hints.
 - **`aethis_list_guidance`** — List all guidance hints accumulated for a project. Use before adding new guidance to avoid duplicates.
 - **`aethis_explain_failure`** — Diagnose a failing test case. Returns criterion statuses with DSL metadata and a targeted fix hint.

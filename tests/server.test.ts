@@ -500,8 +500,8 @@ describe("aethis_next_question", () => {
         decision: "undetermined",
         fields_evaluated: 3, fields_provided: 0,
         next_question: {
-          field_id: "residence_years",
-          question: "How many years have you lived in the UK?",
+          field_id: "employment_years",
+          question: "How many years have you been in your current job?",
           weight: 1,
           notes: [
             {
@@ -510,7 +510,7 @@ describe("aethis_next_question", () => {
               metadata: { type: "why" },
             },
             {
-              note_text: "Continuous residence is assessed under s.6 BNA 1981.",
+              note_text: "Employment length is assessed over the last five years.",
               source: "author",
               metadata: { type: "legal_background" },
             },
@@ -603,7 +603,7 @@ describe("aethis_list_rulesets", () => {
   it("returns rulesets JSON", async () => {
     const client = mockClient({
       listRulesets: vi.fn().mockResolvedValue([
-        { ruleset_id: "b_1", name: "Knowledge of language and life in the UK", status: "active", version: "v1" },
+        { ruleset_id: "b_1", name: "Income and affordability", status: "active", version: "v1" },
       ]),
     });
     const h = createToolHandlers(client);
@@ -613,7 +613,7 @@ describe("aethis_list_rulesets", () => {
     expect(data[0].ruleset_id).toBe("b_1");
     // aethis-core v0.18.0 added `name` (human-readable section title) — must
     // pass through to the LLM unchanged.
-    expect(data[0].name).toBe("Knowledge of language and life in the UK");
+    expect(data[0].name).toBe("Income and affordability");
   });
 
   it("rejects empty project_id", async () => {
@@ -629,9 +629,9 @@ describe("aethis_discover_rulesets", () => {
       discoverRulesets: vi.fn().mockResolvedValue([
         {
           ruleset_id: "b_1",
-          slug: "uk-naturalisation",
-          name: "Naturalisation as a British citizen",
-          description: "Eligibility for UK naturalisation",
+          slug: "loan-eligibility",
+          name: "Loan eligibility",
+          description: "Eligibility for a personal loan",
           field_count: 12,
           rule_count: 8,
         },
@@ -641,9 +641,9 @@ describe("aethis_discover_rulesets", () => {
     const result = await h.aethis_discover_rulesets({});
     const data = parseData(result);
     expect(data).toHaveLength(1);
-    expect(data[0].slug).toBe("uk-naturalisation");
+    expect(data[0].slug).toBe("loan-eligibility");
     // aethis-core v0.18.0 added `name` to the public catalogue response.
-    expect(data[0].name).toBe("Naturalisation as a British citizen");
+    expect(data[0].name).toBe("Loan eligibility");
   });
 
   it("passes limit and offset to the client", async () => {
@@ -1889,11 +1889,11 @@ describe("aethis_publish", () => {
       publish: publishMock,
     });
     const h = createToolHandlers(client);
-    const result = await h.aethis_publish({ project_id: "p_1", name: "Knowledge of Language and Life" });
+    const result = await h.aethis_publish({ project_id: "p_1", name: "Income and Affordability" });
     const t = text(result);
     expect(t).toContain("Published successfully");
-    expect(t).toContain("Knowledge of Language and Life");
-    expect(publishMock).toHaveBeenCalledWith("p_1", undefined, "Knowledge of Language and Life");
+    expect(t).toContain("Income and Affordability");
+    expect(publishMock).toHaveBeenCalledWith("p_1", undefined, "Income and Affordability");
   });
 
   it("omits name from client.publish when not provided", async () => {

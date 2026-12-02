@@ -165,7 +165,7 @@ export async function sweepStrayKeys(jwt: string, exceptKeyId?: string): Promise
   return swept;
 }
 
-/** Pick a public, non-immigration showcase ruleset slug at runtime. */
+/** Pick a public showcase ruleset slug at runtime. */
 export async function discoverShowcaseSlug(): Promise<string> {
   const resp = await fetch(`${STAGING_API}/api/v1/public/rulesets?limit=50`, {
     signal: AbortSignal.timeout(30_000),
@@ -179,12 +179,13 @@ export async function discoverShowcaseSlug(): Promise<string> {
           (body as { items?: unknown[] }).items ??
           [])
   ) as Array<Record<string, unknown>>;
-  const IMMIGRATION = /form-an|naturalis|immigration|english|life-uk|liuk|citizenship/i;
+  // Allowlist: only the public showcase domains are eligible.
+  const SHOWCASE = /spacecraft|fsm/i;
   const withSlug = items
     .map((r) => String(r.slug ?? ""))
-    .filter((s) => s && !IMMIGRATION.test(s));
-  const preferred = withSlug.find((s) => /spacecraft/.test(s)) ?? withSlug.find((s) => /fsm/.test(s));
+    .filter((s) => s && SHOWCASE.test(s));
+  const preferred = withSlug.find((s) => /spacecraft/i.test(s)) ?? withSlug.find((s) => /fsm/i.test(s));
   const slug = preferred ?? withSlug[0];
-  if (!slug) throw new Error("no non-immigration public showcase ruleset found on staging");
+  if (!slug) throw new Error("no public showcase ruleset (spacecraft or fsm) found on staging");
   return slug;
 }

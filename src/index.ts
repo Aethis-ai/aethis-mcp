@@ -2314,7 +2314,7 @@ const createRulesetInputSchema = z.object({
   contract_version: z.literal(1).optional().describe("Required when acceptance expectations, expected_review_bindings or retained_passages are supplied."),
   expected_review_bindings: z.record(reviewBindingKey, z.record(reviewBindingKey, z.union([z.boolean(), z.null()]))).optional().describe("Optional review-binding catalogue; omit for no assertion or use {} to assert zero bindings."),
   retained_passages: z.array(retainedPassageSchema).max(100).optional().describe("Optional list of source passages that must be retained in the rule notes. Each is {id, text} with text at most 2000 characters; matching ignores case, whitespace runs and typographic quotes and checks literal retention, not meaning."),
-  domain: z.string().optional().describe("Domain hint (e.g., 'uk_immigration')"),
+  domain: z.string().optional().describe("Domain hint (e.g., 'loan_eligibility')"),
 }).strict();
 
 const setTestsInputSchema = z.object({
@@ -2401,7 +2401,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
 
   server.tool(
     "aethis_list_rulesets",
-    "List all rule rulesets for a project, including version history. Shows ruleset ID, human-readable name (the section title the ruleset covers, e.g. 'Knowledge of language and life in the UK'), status (active/archived), version, field count, and rule count.",
+    "List all rule rulesets for a project, including version history. Shows ruleset ID, human-readable name (the section title the ruleset covers, e.g. 'Income and affordability'), status (active/archived), version, field count, and rule count.",
     { project_id: z.string().describe("The project ID") },
     toolAnnotations("aethis_list_rulesets"),
     (args) => handlers.aethis_list_rulesets(args),
@@ -2567,7 +2567,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "These hints are retrieved automatically during generation for any project in the domain. " +
     "Use adherence='exact' with process_type='section_discovery' to specify exactly which sections the SME wants — the LLM will follow them precisely.",
     {
-      domain: z.string().describe("Domain identifier (e.g. 'uk_citizenship')"),
+      domain: z.string().describe("Domain identifier (e.g. 'loan_eligibility')"),
       guidance_text: z.string().describe("The guidance hint text"),
       process_type: z.enum(["rule_generation", "field_extraction", "section_discovery"])
         .default("rule_generation")
@@ -2592,7 +2592,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "aethis_list_domain_guidance",
     "List all active guidance hints for a domain. Returns cross-section hints that apply to all projects in the domain.",
     {
-      domain: z.string().describe("Domain identifier (e.g. 'uk_citizenship')"),
+      domain: z.string().describe("Domain identifier (e.g. 'loan_eligibility')"),
     },
     toolAnnotations("aethis_list_domain_guidance"),
     (args) => handlers.aethis_list_domain_guidance(args),
@@ -2606,9 +2606,9 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "Run BEFORE creating projects — you need to know the sections before you can create one. " +
     "Call aethis_refine_sections if sections are missing or incorrectly split.",
     {
-      domain: z.string().describe("Domain identifier, e.g. 'uk_citizenship'"),
+      domain: z.string().describe("Domain identifier, e.g. 'loan_eligibility'"),
       sources: z.array(z.object({
-        name: z.string().describe("Filename or short identifier, e.g. 'bna1981_schedule1.md'"),
+        name: z.string().describe("Filename or short identifier, e.g. 'lending_policy_schedule1.md'"),
         content: z.string().describe("Raw source text (legislation, guidance, form instructions)"),
       })).min(1).max(10).describe("Source documents to analyse. Provide the actual text content."),
       ...llmKeyFields,
@@ -2624,8 +2624,8 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "Saves the feedback as a domain-level guidance hint and immediately re-runs discovery so you can see the effect. " +
     "Repeat until the section list matches your expectations.",
     {
-      domain: z.string().describe("Domain identifier, e.g. 'uk_citizenship'"),
-      feedback: z.string().describe("What was wrong and how to fix it, e.g. 'The english language and life in the UK test should be separate sections'"),
+      domain: z.string().describe("Domain identifier, e.g. 'loan_eligibility'"),
+      feedback: z.string().describe("What was wrong and how to fix it, e.g. 'The income check and the affordability check should be separate sections'"),
       sources: z.array(z.object({
         name: z.string().describe("Filename or short identifier"),
         content: z.string().describe("Raw source text (same documents as the initial discover call)"),
@@ -2643,8 +2643,8 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "Call after aethis_discover_sections to check whether the LLM found all sections the SME expects. " +
     "If sections are missing, call aethis_add_domain_guidance with adherence='exact' to enforce them.",
     {
-      domain: z.string().describe("Domain identifier, e.g. 'uk_citizenship'"),
-      expected_sections: z.array(z.string()).min(1).describe("Section names/IDs the SME expects (snake_case, e.g. ['english_language', 'residence', 'good_character'])"),
+      domain: z.string().describe("Domain identifier, e.g. 'loan_eligibility'"),
+      expected_sections: z.array(z.string()).min(1).describe("Section names/IDs the SME expects (snake_case, e.g. ['income', 'affordability', 'credit_history'])"),
       discovered_sections: z.array(z.string()).min(1).describe("Section names/IDs returned by aethis_discover_sections"),
     },
     toolAnnotations("aethis_validate_sections"),
@@ -2768,7 +2768,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
       project_id: z.string().describe("The project ID"),
       force: z.boolean().optional().describe("Publish even if tests are not all passing"),
       label: z.string().optional().describe("Human-readable label for this ruleset version, e.g. 'v5 — raw facts, date arithmetic'. Stored on the ruleset and shown in aethis_list_rulesets."),
-      name: z.string().optional().describe("Override the human-readable section name for this ruleset. When omitted, the ruleset keeps the name set at generation time (a titlecase of section_id, e.g. 'english_language' → 'English Language'). Section names are surfaced in rulebook responses so end users can see which sections compose a rulebook."),
+      name: z.string().optional().describe("Override the human-readable section name for this ruleset. When omitted, the ruleset keeps the name set at generation time (a titlecase of section_id, e.g. 'income_check' → 'Income Check'). Section names are surfaced in rulebook responses so end users can see which sections compose a rulebook."),
     },
     toolAnnotations("aethis_publish"),
     (args) => handlers.aethis_publish(args),
@@ -2804,12 +2804,12 @@ export const AUTHOR_PROMPT = `You are guiding the user through authoring eligibi
 Ask the user for:
 - The source text (legislation, policy document, or regulation)
 - What the eligibility check should determine
-- The domain this section belongs to (e.g., "uk_citizenship", "skilled_worker_visa")
+- The domain this section belongs to (e.g., "loan_eligibility", "insurance_claims")
 
 ## Step 2 — Create the ruleset (source text only, minimal tests)
 Call aethis_create_ruleset with:
-- name: Human-readable name (e.g., "UK Skilled Worker Visa Eligibility")
-- section_id: Snake_case identifier (e.g., "skilled_worker_visa")
+- name: Human-readable name (e.g., "Personal Loan Eligibility")
+- section_id: Snake_case identifier (e.g., "personal_loan")
 - source_text: The full legislation or policy text
 - test_cases: 1-2 placeholder tests using APPROXIMATE field names (will be corrected after field discovery)
 
@@ -2854,7 +2854,7 @@ Review results carefully — output shows PASS/FAIL per test and highlights IMPR
 ## Step 7 — Iterate with guidance
 If tests fail, diagnose WHY and call aethis_refine with targeted feedback:
 - Good: "Section 3(2)(a) creates an exception for applicants who entered before 2020 — the generated rules treat this as a general requirement instead"
-- Good: "The 'continuous_residence' field should accept values in years, not days"
+- Good: "The 'employment_length' field should accept values in years, not days"
 - Good: "has_pending_charges=true → undetermined (not not_eligible) — this is advisory guidance, not a statutory bar"
 - Bad: "Make the tests pass" (too vague — the engine can't learn from this)
 - Bad: "Fix it" (guidance must reference the source material)
