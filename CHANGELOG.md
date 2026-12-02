@@ -3,7 +3,7 @@
 ## 0.24.4 (2026-12-02)
 
 - Tool descriptions now use generic examples (a loan-eligibility domain, income and affordability sections) in place of the earlier domain-specific ones, in the parameter hints for domain identifiers, section names and expected sections. Wording only; no change to tool names, parameters or behaviour.
-- Tests and docs use the same generic examples, and the staging integration lane picks its showcase ruleset from an allowlist of the public spacecraft and finite-state-machine rulesets.
+- Tests and docs use the same generic examples, and the staging integration lane picks its showcase ruleset from an exact allowlist of public showcase ruleset slugs.
 
 ## 0.24.3 (2026-11-16)
 

@@ -179,13 +179,10 @@ export async function discoverShowcaseSlug(): Promise<string> {
           (body as { items?: unknown[] }).items ??
           [])
   ) as Array<Record<string, unknown>>;
-  // Allowlist: only the public showcase domains are eligible.
-  const SHOWCASE = /spacecraft|fsm/i;
-  const withSlug = items
-    .map((r) => String(r.slug ?? ""))
-    .filter((s) => s && SHOWCASE.test(s));
-  const preferred = withSlug.find((s) => /spacecraft/i.test(s)) ?? withSlug.find((s) => /fsm/i.test(s));
-  const slug = preferred ?? withSlug[0];
+  // Exact allowlist of public showcase slugs, in order of preference.
+  const SHOWCASE_SLUGS = ["aethis/spacecraft-crew-certification", "aethis/uk-fsm/child-eligibility"];
+  const available = new Set(items.map((r) => String(r.slug ?? "")));
+  const slug = SHOWCASE_SLUGS.find((s) => available.has(s));
   if (!slug) throw new Error("no public showcase ruleset (spacecraft or fsm) found on staging");
   return slug;
 }
