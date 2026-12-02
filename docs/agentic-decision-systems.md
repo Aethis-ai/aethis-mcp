@@ -117,7 +117,7 @@ The engine returns `eligible` or `not_eligible` — or `undetermined` with the o
 |----------|:---:|:---:|
 | Insurance claims adjudication | Reads policy wording, writes exclusion rules | Evaluates each claim in < 5ms |
 | Loan eligibility | Reads lending criteria, encodes thresholds | Pre-qualifies applicants deterministically |
-| Immigration compliance | Reads legislation, captures exemption chains | Assesses eligibility with full audit trail |
+| Regulatory compliance | Reads legislation, captures exemption chains | Assesses eligibility with full audit trail |
 | Benefits entitlement | Reads welfare regulations, models means tests | Determines eligibility with provenance |
 | Safety certification | Reads certification standards, encodes requirements | Certifies compliance formally |
 

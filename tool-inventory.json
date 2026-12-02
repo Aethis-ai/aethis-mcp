@@ -348,7 +348,7 @@
     {
       "name": "aethis_list_rulesets",
       "title": "List rulesets",
-      "description": "List all rule rulesets for a project, including version history. Shows ruleset ID, human-readable name (the section title the ruleset covers, e.g. 'Knowledge of language and life in the UK'), status (active/archived), version, field count, and rule count.",
+      "description": "List all rule rulesets for a project, including version history. Shows ruleset ID, human-readable name (the section title the ruleset covers, e.g. 'Income and affordability'), status (active/archived), version, field count, and rule count.",
       "input_fields": [
         "project_id"
       ],

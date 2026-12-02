@@ -566,10 +566,10 @@ describe("AethisClient API methods", () => {
   });
 
   it("publish() forwards name in request body when provided", async () => {
-    await client.publish("p_1", undefined, "Knowledge of Language and Life");
+    await client.publish("p_1", undefined, "Income and Affordability");
     const init = fetchSpy.mock.calls[0][1] as RequestInit;
     const body = JSON.parse(init.body as string);
-    expect(body.name).toBe("Knowledge of Language and Life");
+    expect(body.name).toBe("Income and Affordability");
     expect(body.label).toBeUndefined();
   });
 
