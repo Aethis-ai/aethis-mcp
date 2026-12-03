@@ -178,7 +178,7 @@ describe("staging integration lane", () => {
       })) as ToolResult;
       expect(decide.isError ?? false).toBe(false);
       const data = JSON.parse(unfenceJson(textOf(decide)));
-      // Additive response field (aethis-core#212) — present (though its
+      // Additive response field — present (though its
       // content may be null/empty depending on the ruleset) whenever the
       // flag round-trips through the MCP tool to the engine.
       expect("graph_overlay" in data).toBe(true);

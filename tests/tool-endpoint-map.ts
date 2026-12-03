@@ -488,7 +488,7 @@ export const TOOL_ENDPOINT_MAP: Record<string, ToolMapEntry> = {
     ],
   },
 
-  // Authoring Coach (aethis-workspace#514). The LLM-key inputs are resolved to
+  // Authoring Coach. The LLM-key inputs are resolved to
   // the X-Anthropic-Key header (mcpOnly), never a body field; `coach` is the
   // one JSON body field of ReviewRequest.
   aethis_review_project: {

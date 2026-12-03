@@ -1,5 +1,5 @@
 /**
- * Authoring safeguards (epic aethis-workspace#1575, aethis-mcp#92).
+ * Authoring safeguards (aethis-mcp#92).
  *
  * `source_questions` and `source_check` are rendered by the existing tools,
  * and every string taken from them reaches the model only inside an

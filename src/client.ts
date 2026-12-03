@@ -9,8 +9,8 @@ const require = createRequire(import.meta.url);
 const { version: CLIENT_VERSION } = require("../package.json") as { version: string };
 
 // Sent on every request so the engine can attribute per-surface telemetry
-// (which client drove a call — CLI vs MCP vs SDK). See the Authoring Coach
-// epic (aethis-workspace#514): `review_hint` shown counts are keyed by client.
+// (which client drove a call — CLI vs MCP vs SDK): `review_hint` shown
+// counts are keyed by client.
 const CLIENT_ID = `mcp/${CLIENT_VERSION}`;
 
 /**
@@ -367,7 +367,7 @@ export class AethisClient {
   //
   // Rulebooks are the composed-whole counterpart to rulesets. Today both list
   // and schema endpoints are tenant-scoped (auth required, no anonymous
-  // cross-tenant catalogue) — tracked in aethis-core#160. Slugs in the
+  // cross-tenant catalogue). Slugs in the
   // `aethis/uk-fsm` shape contain a forward slash; pass them as-is without
   // encoding so they hit the engine's `{namespace}/{name}` route variant.
 
@@ -839,8 +839,8 @@ export class AethisClient {
     // 2. Poll until done
     const deadline = Date.now() + this.pollTimeoutMs;
     let rulesetId: string | undefined;
-    // Authoring-safeguard fields on the TERMINAL status response (epic
-    // aethis-workspace#1575, aethis-mcp#92). The test-run below does not carry
+    // Authoring-safeguard fields on the TERMINAL status response
+    // (aethis-mcp#92). The test-run below does not carry
     // them, so dropping them here would hide source questions from the tool
     // output. Only present keys are kept (older engines omit them).
     const terminal: Record<string, unknown> = {};

@@ -51,11 +51,11 @@ The source sweep was:
 rg -n --hidden --glob '!**/node_modules/**' --glob '!**/dist/**' \
   --glob '!**/.git/**' --glob '!**/pnpm-lock.yaml' \
   'io\.github\.aethis-ai/aethis-mcp|io\.github\.aethis-ai' \
-  aethis-mcp mintlify-docs
+  aethis-mcp docs
 ```
 
 It found 15 unique source references: eleven in `aethis-mcp` and four in
-`mintlify-docs`.
+the docs repository.
 
 Current, genuine MCP siblings (ten):
 
@@ -74,7 +74,7 @@ instruction, and remains unchanged.
 Current downstream Mintlify siblings (three) are
 `reference/capabilities.mdx`, `generated/capability-inventory.json`, and
 `scripts/_test_check_capability_claims.py`. They require a separate
-`mintlify-docs` PR because this repository cannot atomically change another
+docs PR because this repository cannot atomically change another
 repo's source and generated documentation. Its changelog mirror is historical
 and remains factual.
 
