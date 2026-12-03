@@ -396,7 +396,7 @@ describe("aethis_decide", () => {
     });
   });
 
-  // -- Graph overlay (aethis-core#212) --
+  // -- Graph overlay --
 
   it("passes include_graph_overlay to client.decide", async () => {
     const decideFn = vi.fn().mockResolvedValue({ decision: "eligible", graph_overlay: { nodes: [] } });
@@ -416,7 +416,7 @@ describe("aethis_decide", () => {
     expect(data.graph_overlay).toBeDefined();
   });
 
-  // -- Rulebook surface (Aethis-ai/aethis-core#150 closure) --
+  // -- Rulebook surface --
 
   it("dispatches rulebook_id to client.decideRulebook", async () => {
     const decideFn = vi.fn().mockResolvedValue({ decision: "eligible", outcome: "eligible" });

@@ -54,7 +54,7 @@ Sibling sweep:
 rg -n --hidden --glob '!**/node_modules/**' --glob '!**/dist/**' \
   --glob '!**/.git/**' \
   'j\.servers|\.servers\s*\|\||servers\?\?|/v0/servers|registry\.modelcontextprotocol\.io' \
-  aethis-mcp mintlify-docs aethis-cli aethis-sdk-python aethis-skills docs .github scripts
+  aethis-mcp aethis-cli aethis-sdk-python aethis-skills docs .github scripts
 ```
 
 One genuine parser existed: `.github/workflows/release.yml`. The other matches

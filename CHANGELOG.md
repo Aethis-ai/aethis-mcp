@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.6 (2026-12-03)
+
+- Use a generic field-key example (`applicant.annual_income`) in `aethis_validate_fields` and `aethis_set_field_spec` parameter descriptions, and tidy source comments and release-dispatch configuration. Wording and maintenance only; no change to tool names, parameters or behaviour.
+
 ## 0.24.5 (2026-12-02)
 
 - Changelog wording only. No change to behaviour.

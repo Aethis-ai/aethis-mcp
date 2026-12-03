@@ -47,11 +47,11 @@ interface TestRunResult {
   failed?: number;
   errors?: number;
   results?: TestCaseResult[];
-  // Ambient authoring-coach hint (Authoring Coach epic, aethis-workspace#514).
-  // Produced server-side (aethis-core P4) from the deterministic rubric's top
+  // Ambient authoring-coach hint.
+  // Produced server-side from the deterministic rubric's top
   // author-actionable warning; MCP only renders it, never computes it.
   review_hint?: ReviewHint | null;
-  // Authoring safeguards (epic aethis-workspace#1575, aethis-mcp#92). Preserved
+  // Authoring safeguards (aethis-mcp#92). Preserved
   // from the terminal status response by AethisClient.generateAndTest().
   source_questions?: SourceQuestion[] | null;
   source_question_count?: number | null;
@@ -207,7 +207,7 @@ function apiError(e: unknown): ToolResult {
 }
 
 // ---------------------------------------------------------------------------
-// robot_hints validation (Rulebook.robot_hints — aethis-core#220)
+// robot_hints validation (Rulebook.robot_hints)
 //
 // Mirrors aethis-cli's `_validate_robot_hints` (aethis_cli/commands/
 // rulebooks_cmd.py) so a typo'd beat name fails fast client-side with a
@@ -445,7 +445,7 @@ export function formatExplainFailure(result: Record<string, unknown>): string {
 }
 
 // ---------------------------------------------------------------------------
-// Authoring-safeguard rendering (epic aethis-workspace#1575, aethis-mcp#92)
+// Authoring-safeguard rendering (aethis-mcp#92)
 //
 // `source_questions` ride the generation status, generate-and-test and publish
 // responses; `source_check` rides publish. Both are warn-only and produced
@@ -529,7 +529,7 @@ export function formatSourceCheck(check: SourceCheck | null | undefined): string
 }
 
 // ---------------------------------------------------------------------------
-// Authoring-coach rendering (Authoring Coach epic, aethis-workspace#514)
+// Authoring-coach rendering
 //
 // The ambient `review_hint` rides generate/test/publish responses; the full
 // `ReviewReport` is returned by aethis_review_project. Both are produced
@@ -1140,8 +1140,7 @@ export function createToolHandlers(client: AethisClient) {
     // tier so an agent can answer "what rulebooks exist?" and "how do this
     // rulebook's rulesets compose?" without dropping into MongoDB. Both
     // currently auth-required + tenant-scoped because the engine doesn't
-    // expose a public rulebook catalogue (would be aethis_discover_rulebooks,
-    // tracked separately in aethis-core#160).
+    // expose a public rulebook catalogue (would be aethis_discover_rulebooks).
     //
     // Free-text fields (`name`, `description`, `domain`) are passed through
     // verbatim inside the JSON blob, matching the sibling list/discover
@@ -2073,7 +2072,7 @@ const generationCredentialFields = {
   deepseek_key_env: z.string().optional().describe("Optional. For deepseek-flash only: must equal the variable explicitly configured in AETHIS_DEEPSEEK_KEY_ENV. Ambient provider keys are never read."),
 };
 
-// Reusable zod field for Rulebook.robot_hints (aethis-core#220) — a
+// Reusable zod field for Rulebook.robot_hints — a
 // beat-name -> natural-language-guidance map for the conversational agent.
 // Shared between aethis_create_rulebook and aethis_update_rulebook so the
 // beat list stays in one place.
@@ -2685,7 +2684,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     {
       project_id: z.string().describe("The project ID"),
       expected_fields: z.array(z.object({
-        key: z.string().describe("Expected field key, e.g. 'eng.selt_provider'"),
+        key: z.string().describe("Expected field key, e.g. 'applicant.annual_income'"),
         sort: z.string().describe("Expected field type: Bool, Int, Enum, Date, Duration, String"),
         enum_values: z.array(z.string()).optional().describe("For Enum fields: the expected allowed values. Omit to skip enum value check."),
       })).min(1).describe("The fields you expect to find in the discovered field set"),
@@ -2705,7 +2704,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     {
       project_id: z.string().describe("The project ID"),
       expected_fields: z.array(z.object({
-        key: z.string().describe("Expected field key, e.g. 'eng.selt_provider'"),
+        key: z.string().describe("Expected field key, e.g. 'applicant.annual_income'"),
         sort: z.string().describe("Expected field type: Bool, Int, Enum, Date, Duration, String"),
         enum_values: z.array(z.string()).optional().describe("For Enum fields: the expected allowed values. Omit to skip enum value check."),
         notes: z.array(z.object({

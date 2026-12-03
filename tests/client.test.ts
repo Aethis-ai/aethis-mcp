@@ -658,7 +658,7 @@ describe("AethisClient API methods", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Graph API (aethis-core#211/#216) — ruleset-map graph
+// Graph API — ruleset-map graph
 // ---------------------------------------------------------------------------
 
 describe("AethisClient graph API", () => {
@@ -700,7 +700,7 @@ describe("AethisClient graph API", () => {
 });
 
 // ---------------------------------------------------------------------------
-// decide() / decideRulebook() include_graph_overlay (aethis-core#212)
+// decide() / decideRulebook() include_graph_overlay
 // ---------------------------------------------------------------------------
 
 describe("AethisClient decide() include_graph_overlay", () => {
@@ -732,8 +732,7 @@ describe("AethisClient decide() include_graph_overlay", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Rulebook authoring: createRulebook() / updateRulebook() (robot_hints —
-// aethis-core#220)
+// Rulebook authoring: createRulebook() / updateRulebook() (robot_hints)
 // ---------------------------------------------------------------------------
 
 describe("AethisClient rulebook authoring", () => {

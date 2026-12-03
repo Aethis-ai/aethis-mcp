@@ -343,14 +343,20 @@ jobs:
       - name: Trigger workspace release sync
         env:
           WORKSPACE_SYNC_TOKEN: ${{ secrets.WORKSPACE_SYNC_TOKEN }}
+          # The dispatch endpoint is a secret so the target is never printed.
+          WORKSPACE_DISPATCH_URL: ${{ secrets.WORKSPACE_DISPATCH_URL }}
         run: |
           set -euo pipefail
           if [[ -z "${WORKSPACE_SYNC_TOKEN:-}" ]]; then
             echo "WORKSPACE_SYNC_TOKEN not configured; skipping workspace dispatch."
             exit 0
           fi
+          if [[ -z "${WORKSPACE_DISPATCH_URL:-}" ]]; then
+            echo "WORKSPACE_DISPATCH_URL not configured." >&2
+            exit 1
+          fi
           curl -fsS -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $WORKSPACE_SYNC_TOKEN" \
-            https://api.github.com/repos/Aethis-ai/aethis-workspace/dispatches \
+            "$WORKSPACE_DISPATCH_URL" \
             -d "{\"event_type\":\"release-package-published\",\"client_payload\":{\"package\":\"aethis-mcp\",\"version\":\"${GITHUB_REF_NAME#v}\",\"tag\":\"$GITHUB_REF_NAME\"}}"
