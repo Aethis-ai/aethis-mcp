@@ -2,7 +2,7 @@
 
 ## 0.24.7 (2026-12-04)
 
-- The authoring-model union is generated from aethis-core's `AuthoringModel`: `aethis_generate`, `aethis_generate_and_test` and `aethis_refine` accept `claude-sonnet-5-5`, `deepseek-flash`, and the legacy `claude-sonnet-5` the engine resolves. Any model outside that set is rejected locally before a provider call. No catalogued OpenAI/Google/DeepInfra model is exposed.
+- The authoring-model union is generated from aethis-core's `AuthoringModel`: `aethis_generate_and_test` and `aethis_refine` accept `claude-sonnet-5-5`, `deepseek-flash`, and the legacy `claude-sonnet-5` the engine resolves. Any model outside that set is rejected locally before a provider call. No catalogued OpenAI/Google/DeepInfra model is exposed.
 
 ## 0.24.6 (2026-12-03)
 
