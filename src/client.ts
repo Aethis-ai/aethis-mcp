@@ -4,6 +4,7 @@
 
 import { createRequire } from "node:module";
 import { redactSecrets } from "./redact.js";
+import { type AuthoringModel, isAuthoringModel } from "./generated/authoring-models.js";
 
 const require = createRequire(import.meta.url);
 const { version: CLIENT_VERSION } = require("../package.json") as { version: string };
@@ -12,6 +13,14 @@ const { version: CLIENT_VERSION } = require("../package.json") as { version: str
 // (which client drove a call — CLI vs MCP vs SDK): `review_hint` shown
 // counts are keyed by client.
 const CLIENT_ID = `mcp/${CLIENT_VERSION}`;
+
+/** Reject an authoring model outside the engine's AuthoringModel union before any call. */
+function requireAuthoringModel(model?: AuthoringModel): AuthoringModel | undefined {
+  if (model !== undefined && !isAuthoringModel(model)) {
+    throw new Error(`Unsupported authoring model: ${model}`);
+  }
+  return model;
+}
 
 /**
  * The Aethis API this server is talking to does not offer project bundle
@@ -481,8 +490,9 @@ export class AethisClient {
     llmKey?: string,
     mode?: "fresh" | "refine",
     thinking?: string | null,
-    model?: "claude-sonnet-5" | "deepseek-flash",
+    model?: AuthoringModel,
   ): Promise<unknown> {
+    model = requireAuthoringModel(model);
     // mode="refine" seeds generation from the section's active ruleset and asks
     // for the minimal edit to fix failing tests (finding-driven incremental
     // re-authoring); omitting it / "fresh" authors from scratch.
@@ -740,7 +750,7 @@ export class AethisClient {
   }
 
   /** Refuse explicit generation controls unless the target advertises them. */
-  async preflightGenerationControls(model?: "claude-sonnet-5" | "deepseek-flash", hasThinking = false): Promise<void> {
+  async preflightGenerationControls(model?: AuthoringModel, hasThinking = false): Promise<void> {
     if (model === undefined && !hasThinking) return;
     let openApi: unknown;
     try { openApi = await this.request("GET", "/openapi.json"); } catch {
@@ -830,7 +840,7 @@ export class AethisClient {
     llmKey?: string,
     mode?: "fresh" | "refine",
     thinking?: string | null,
-    model?: "claude-sonnet-5" | "deepseek-flash",
+    model?: AuthoringModel,
   ): Promise<unknown> {
     // 1. Trigger generation (mode="refine" → seed-from-existing incremental edit)
     const job = await this.generate(projectId, llmKey, mode, thinking, model) as Record<string, unknown>;
