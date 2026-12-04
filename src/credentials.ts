@@ -9,6 +9,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve as resolvePath } from "node:path";
 import { parseDocument } from "yaml";
+import { type AuthoringModel, isAuthoringModel } from "./generated/authoring-models.js";
 
 const KEYCHAIN_SERVICE = "aethis-cli";
 const KEYCHAIN_ACCOUNT = "api_key";
@@ -381,8 +382,11 @@ export async function resolveLlmKey(args: LlmKeyArgs): Promise<string> {
 /** Resolve only the credential for the provider selected for generation. */
 export async function resolveGenerationCredential(
   args: LlmKeyArgs,
-  model?: "claude-sonnet-5" | "deepseek-flash",
+  model?: AuthoringModel,
 ): Promise<GenerationCredential> {
+  if (model !== undefined && !isAuthoringModel(model)) {
+    throw new LlmKeyNotPermittedError(`Unsupported authoring model: ${model}.`);
+  }
   if (model !== "deepseek-flash") {
     if (args.deepseek_key_env?.trim()) throw new LlmKeyNotPermittedError("A DeepSeek credential reference requires model=deepseek-flash.");
     return { provider: "anthropic", key: await resolveLlmKey(args) };
