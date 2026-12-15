@@ -210,13 +210,13 @@ use an Anthropic key. Choose one of these methods in order of preference.
    ```
 
    ```
-   aethis_generate_and_test({ project_id })   // uses the configured key
+   aethis_generate_and_test({ project_id, model: "claude-sonnet-5-5" })
    ```
 
 2. **`anthropic_key_keychain`** (macOS). A keychain reference — either `"account"` (service defaults to `aethis-anthropic-key`) or `"service:account"`. Store the key once with `security add-generic-password -U -s aethis-anthropic-key -a my-anthropic -w 'sk-ant-...'`, then call:
 
    ```
-   aethis_generate_and_test({ project_id, anthropic_key_keychain: "my-anthropic" })
+   aethis_generate_and_test({ project_id, model: "claude-sonnet-5-5", anthropic_key_keychain: "my-anthropic" })
    ```
 
 3. **`anthropic_key`** (deprecated). Pass the raw key as a tool argument. Accepted for backwards compatibility, but the raw value is written verbatim to the host's session transcript JSONL on disk. If a key was ever passed this way, rotate it before relying on the safer forms.
