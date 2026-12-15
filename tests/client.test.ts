@@ -110,11 +110,12 @@ describe("AethisClient requests", () => {
     expect(init.headers["X-API-Key"]).toBeUndefined();
   });
 
-  it("sends the per-request LLM key only as X-Anthropic-Key, never X-OpenAI-Key", async () => {
+  it("routes an omitted generation model only to DeepSeek", async () => {
     fetchSpy.mockResolvedValueOnce(jsonResponse({ job_id: "j_1" }));
-    await client.generate("p_1", "sk-ant-secret");
+    await client.generate("p_1", "deepseek-secret");
     const [, init] = fetchSpy.mock.calls[0];
-    expect(init.headers["X-Anthropic-Key"]).toBe("sk-ant-secret");
+    expect(init.headers["X-DeepSeek-Key"]).toBe("deepseek-secret");
+    expect(init.headers["X-Anthropic-Key"]).toBeUndefined();
     expect(init.headers["X-OpenAI-Key"]).toBeUndefined();
   });
 

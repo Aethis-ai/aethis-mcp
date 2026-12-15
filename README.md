@@ -168,6 +168,7 @@ Add to `~/.cursor/mcp.json` or `~/.codeium/windsurf/mcp_config.json` (same JSON 
 - `AETHIS_PROFILE` — non-secret saved profile name. It pins the account and endpoint used by this registration, even if the CLI’s `active_profile` later changes.
 - `XDG_CONFIG_HOME` — absolute config directory containing `aethis/credentials`. Relative values and credentials symlinks escaping your home/config directory are refused; credential files must have no group/other permission bits (normally `0600`).
 - `AETHIS_API_KEY` — optional deliberate process-environment override for the platform key. Prefer saved-profile references when installing; avoid putting raw keys in host config or command arguments. The host must securely supply the process environment; it may not inherit your shell environment.
+- `AETHIS_DEEPSEEK_KEY_ENV` — name of the variable containing your DeepSeek key for generation and refinement. Set both in the MCP host and restart it.
 - `AETHIS_ANTHROPIC_KEY_ENV` — the **name** of the env var holding the Anthropic key Aethis authoring tools may use (e.g. `AETHIS_ANTHROPIC_KEY`). The server never reads a provider key from the environment unless you set this. See [Passing your Anthropic key safely](#passing-your-anthropic-key-safely).
 - Rotate via `aethis account generate` + `aethis account revoke <key_id>`. Mint one key per machine for surgical revocation.
 
@@ -181,9 +182,12 @@ The server keeps its authenticated startup key and endpoint paired until restart
 
 ### Passing your Anthropic key safely
 
-Authoring tools (`aethis_generate_and_test`, `aethis_refine`, `aethis_discover_fields`, `aethis_refine_fields`, `aethis_discover_sections`, `aethis_refine_sections`) need an Anthropic API key per call. Three accepted forms — listed in **preferred order**:
+`aethis_generate_and_test` and `aethis_refine` default to `deepseek-flash`.
+Set `AETHIS_DEEPSEEK_KEY_ENV` to the name of a dedicated key variable in the MCP host.
+Only that configured variable is read. Keep the key itself out of tool arguments.
 
-The server sends a provider key to Aethis **only when you configured one for Aethis**. It never picks up `ANTHROPIC_API_KEY` (or any other variable) from your environment on its own, and an env-var name supplied in a tool call by the host model is refused unless it is the one you configured. Only Anthropic keys (`sk-ant-…`) are accepted; anything else is refused locally and not sent.
+Discovery, field and section refinement, and explicit `model: "claude-sonnet-5-5"` generation
+use an Anthropic key. Choose one of these methods in order of preference.
 
 1. **`AETHIS_ANTHROPIC_KEY_ENV`** (recommended). In the MCP server config, put the key in a dedicated env var and name that var in `AETHIS_ANTHROPIC_KEY_ENV`. Tools then use it automatically. The raw value never appears in the tool call payload, so it does not land in the MCP host's session transcript on disk.
 
@@ -343,7 +347,7 @@ aethis_explain_failure({
 > **Tests are the publish gate.** `aethis_publish` refuses to publish a ruleset with a failing test. SMEs write the tests; the LLM generates the rules from source text + guidance; the platform refuses to ship rules that don't satisfy the tests. Better tests = faster convergence.
 
 > [!IMPORTANT]
-> Anthropic key required for authoring. Configure `AETHIS_ANTHROPIC_KEY_ENV` or use `anthropic_key_keychain` (macOS keychain ref) rather than the raw `anthropic_key` argument — see [Passing your Anthropic key safely](#passing-your-anthropic-key-safely). Used per-request, never stored server-side; the raw form, however, lands in the MCP host's session transcript on disk.
+> For discovery or explicit Sonnet generation, supply an Anthropic key. Configure `AETHIS_ANTHROPIC_KEY_ENV` or use `anthropic_key_keychain` (macOS keychain ref) rather than the raw `anthropic_key` argument — see [Passing your Anthropic key safely](#passing-your-anthropic-key-safely). Used per-request, never stored server-side; the raw form, however, lands in the MCP host's session transcript on disk.
 
 > [!IMPORTANT]
 > DATE fields use integer ordinals (`date.toordinal()`), not ISO strings. `2025-04-13` = `739354`. Quick conversion: `python3 -c "from datetime import date; print(date(2025,4,13).toordinal())"`.

@@ -126,7 +126,7 @@ describe("generation provider credential separation", () => {
   });
 
   it("rejects cross-provider references before resolving a credential", async () => {
-    await expect(resolveGenerationCredential({deepseek_key_env: "DEEPSEEK_API_KEY"})).rejects.toBeInstanceOf(LlmKeyNotPermittedError);
+    await expect(resolveGenerationCredential({deepseek_key_env: "DEEPSEEK_API_KEY"}, "claude-sonnet-5-5")).rejects.toBeInstanceOf(LlmKeyNotPermittedError);
     await expect(resolveGenerationCredential({openai_key: "do-not-echo"}, "deepseek-flash")).rejects.toBeInstanceOf(LlmKeyNotPermittedError);
   });
 
@@ -135,6 +135,7 @@ describe("generation provider credential separation", () => {
     process.env.ANTHROPIC_API_KEY = ANTHROPIC_KEY;
     process.env.AETHIS_DEEPSEEK_KEY_ENV = "DEEPSEEK_API_KEY";
     process.env.DEEPSEEK_API_KEY = "deepseek-test-key";
+    await expect(resolveGenerationCredential({})).resolves.toEqual({ provider: "deepseek", key: "deepseek-test-key" });
     await expect(resolveGenerationCredential({}, "deepseek-flash")).resolves.toEqual({ provider: "deepseek", key: "deepseek-test-key" });
   });
 

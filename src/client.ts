@@ -502,7 +502,11 @@ export class AethisClient {
     if (normalizedThinking !== undefined) body.thinking = normalizedThinking;
     if (model !== undefined) body.model = model;
     if (model !== undefined || thinking !== undefined) await this.preflightGenerationControls(model, thinking !== undefined);
-    const header = model === "deepseek-flash" ? "X-DeepSeek-Key" : "X-Anthropic-Key";
+    const deepseek = model === undefined || model === "deepseek-flash";
+    if (deepseek && llmKey?.trim().startsWith("sk-ant-")) {
+      throw new Error("An Anthropic key cannot be used for DeepSeek generation.");
+    }
+    const header = deepseek ? "X-DeepSeek-Key" : "X-Anthropic-Key";
     return this.request("POST", `/api/v1/public/projects/${encodeURIComponent(projectId)}/generate`, Object.keys(body).length ? body : undefined, llmKey, true, header);
   }
 

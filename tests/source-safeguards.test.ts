@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createToolHandlers,
@@ -28,7 +28,11 @@ const FIXTURES = JSON.parse(
 
 const QUESTIONS = FIXTURES.status_terminal.source_questions as Array<Record<string, unknown>>;
 const SOURCE_CHECK = FIXTURES.publish.source_check as Record<string, unknown>;
-const KEY = { anthropic_key: "sk-ant-test" };
+beforeEach(() => {
+  vi.stubEnv("AETHIS_DEEPSEEK_KEY_ENV", "TEST_DEEPSEEK_KEY");
+  vi.stubEnv("TEST_DEEPSEEK_KEY", "deepseek-test");
+});
+afterEach(() => { vi.unstubAllEnvs(); });
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -141,7 +145,6 @@ describe("aethis_generate_and_test renders source questions end to end", () => {
     const { client } = replayingClient(FIXTURES.status_terminal, PASSING_TEST_RUN);
     const out = textOf(await createToolHandlers(client).aethis_generate_and_test({
       project_id: "proj_sq_fixture",
-      ...KEY,
     }));
 
     expect(out).toContain("1/1 passing");
@@ -157,7 +160,7 @@ describe("aethis_generate_and_test renders source questions end to end", () => {
 
   it("aethis_refine renders them too", async () => {
     const { client } = replayingClient(FIXTURES.status_terminal, PASSING_TEST_RUN);
-    const out = textOf(await createToolHandlers(client).aethis_refine({ project_id: "proj_sq_fixture", ...KEY }));
+    const out = textOf(await createToolHandlers(client).aethis_refine({ project_id: "proj_sq_fixture" }));
     expect(out).toContain("SOURCE QUESTIONS (2)");
     expectFenced(out, "unless the applicant qualifies under subsection (3)");
   });
@@ -165,7 +168,7 @@ describe("aethis_generate_and_test renders source questions end to end", () => {
   it("stays silent when authoring raised no questions", async () => {
     const quiet = { ...FIXTURES.status_terminal, source_questions: [], job: { job_id: "j", status: "success", source_question_count: 0 } };
     const { client } = replayingClient(quiet, PASSING_TEST_RUN);
-    const out = textOf(await createToolHandlers(client).aethis_generate_and_test({ project_id: "proj_sq_fixture", ...KEY }));
+    const out = textOf(await createToolHandlers(client).aethis_generate_and_test({ project_id: "proj_sq_fixture" }));
     expect(out).not.toContain("SOURCE QUESTIONS");
   });
 });
@@ -289,7 +292,7 @@ describe("adversarial source-question and source-check payloads", () => {
   it("aethis_generate_and_test contains a hostile question from the real status path", async () => {
     const terminal = { ...FIXTURES.status_terminal, source_questions: [hostileQuestion] };
     const { client } = replayingClient(terminal, PASSING_TEST_RUN);
-    assertContained(textOf(await createToolHandlers(client).aethis_generate_and_test({ project_id: "p_1", ...KEY })));
+    assertContained(textOf(await createToolHandlers(client).aethis_generate_and_test({ project_id: "p_1" })));
   });
 
   it("aethis_publish contains a hostile check and question", async () => {

@@ -1679,7 +1679,7 @@ describe("aethis_generate_and_test", () => {
       }),
     });
     const h = createToolHandlers(client);
-    const result = await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" });
+    const result = await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
     const t = text(result);
     expect(t).toContain("2/2 passing");
     expect(t).toContain("aethis_publish");
@@ -1697,7 +1697,7 @@ describe("aethis_generate_and_test", () => {
       }),
     });
     const h = createToolHandlers(client);
-    const result = await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" });
+    const result = await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
     const t = text(result);
     expect(t).toContain("STILL FAILING");
     expect(t).toContain("dolphin_test");
@@ -1717,7 +1717,7 @@ describe("aethis_generate_and_test", () => {
         { name: "c2", expected: "not_eligible", actual: "eligible", passed: false },
       ],
     });
-    await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" });
+    await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
 
     // Second iteration: c2 now passes but c1 regresses
     genTest.mockResolvedValueOnce({
@@ -1727,7 +1727,7 @@ describe("aethis_generate_and_test", () => {
         { name: "c2", expected: "not_eligible", actual: "not_eligible", passed: true },
       ],
     });
-    const result = await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" });
+    const result = await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
     const t = text(result);
     expect(t).toContain("Iteration 2");
     expect(t).toContain("REGRESSION");
@@ -1747,7 +1747,7 @@ describe("aethis_generate_and_test", () => {
       }),
     });
     const h = createToolHandlers(client);
-    const result = await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" });
+    const result = await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
     const t = text(result);
     expect(t).toContain("Iteration 1");
     expect(t).toContain("space:20260405-abc");
@@ -1762,7 +1762,7 @@ describe("aethis_generate_and_test", () => {
       }),
     });
     const h = createToolHandlers(client);
-    const result = await h.aethis_generate_and_test({ project_id: "p_new", anthropic_key: "sk-ant-test" });
+    const result = await h.aethis_generate_and_test({ project_id: "p_new", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
     const t = text(result);
     expect(t).toContain("Iteration 1");
     expect(t).not.toContain("REGRESSION");
@@ -1794,13 +1794,13 @@ describe("aethis_refine", () => {
   it("renders the engine warning that DeepSeek ignores requested budgets", async () => {
     const client = mockClient({ generateAndTest: vi.fn().mockResolvedValue({ ruleset_id: "r_1", total: 1, passed: 1, results: [], authoring_config: { warnings: [{ code: "thinking_budget_ignored", message: "budget does not bound reasoning" }] } }) });
     const h = createToolHandlers(client);
-    expect(text(await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" }))).toContain("thinking_budget_ignored");
+    expect(text(await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" }))).toContain("thinking_budget_ignored");
   });
   it("with feedback: adds guidance then generates", async () => {
     const client = mockClient();
     const h = createToolHandlers(client);
     const result = await h.aethis_refine({
-      project_id: "p_1", feedback: "Dolphins excluded per Section 3(a).", anthropic_key: "sk-ant-test",
+      project_id: "p_1", feedback: "Dolphins excluded per Section 3(a).", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test",
     });
     expect((client.addGuidance as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith("p_1", "Dolphins excluded per Section 3(a).");
     expect((client.generateAndTest as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
@@ -1810,7 +1810,7 @@ describe("aethis_refine", () => {
   it("without feedback: generates directly", async () => {
     const client = mockClient();
     const h = createToolHandlers(client);
-    await h.aethis_refine({ project_id: "p_1", feedback: "", anthropic_key: "sk-ant-test" });
+    await h.aethis_refine({ project_id: "p_1", feedback: "", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
     expect((client.addGuidance as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
     expect((client.generateAndTest as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
   });
@@ -1818,7 +1818,7 @@ describe("aethis_refine", () => {
   it("whitespace-only feedback skips guidance", async () => {
     const client = mockClient();
     const h = createToolHandlers(client);
-    await h.aethis_refine({ project_id: "p_1", feedback: "   ", anthropic_key: "sk-ant-test" });
+    await h.aethis_refine({ project_id: "p_1", feedback: "   ", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" });
     expect((client.addGuidance as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
   });
 });
@@ -1989,7 +1989,7 @@ describe("ambient review_hint rendering", () => {
       }),
     });
     const h = createToolHandlers(client);
-    const t = text(await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" }));
+    const t = text(await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" }));
     expect(t).toContain("Coach hint:");
     expect(t).toContain('<api_response label="review_hint">');
     expect(t).toContain("Add a test for the spouse pathway");
@@ -2016,7 +2016,7 @@ describe("ambient review_hint rendering", () => {
       }),
     });
     const h = createToolHandlers(client);
-    const t = text(await h.aethis_generate_and_test({ project_id: "p_1", anthropic_key: "sk-ant-test" }));
+    const t = text(await h.aethis_generate_and_test({ project_id: "p_1", model: "claude-sonnet-5-5", anthropic_key: "sk-ant-test" }));
     expect(t).not.toContain("Coach hint:");
   });
 

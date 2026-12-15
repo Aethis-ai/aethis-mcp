@@ -2739,7 +2739,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "Generate rules from source text and run all test cases. Triggers generation, polls until complete, then runs tests. Returns pass/fail with regression detection. Usually takes 60-120 seconds; if polling times out, use aethis_generation_status before retrying, and aethis_cancel_generation only when the caller wants to stop the run.",
     {
       project_id: z.string().describe("The project ID"),
-      model: z.enum(AUTHORING_MODELS as unknown as [AuthoringModel, ...AuthoringModel[]]).optional().describe("Optional authoring model"),
+      model: z.enum(AUTHORING_MODELS as unknown as [AuthoringModel, ...AuthoringModel[]]).optional().describe("Authoring model (default deepseek-flash)"),
       thinking: z.string().nullable().optional().describe("Per-generation thinking: disabled, adaptive, or enabled:N. Omit or null to inherit."),
       ...generationCredentialFields,
     },
@@ -2753,7 +2753,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     {
       project_id: z.string().describe("The project ID"),
       feedback: z.string().optional().describe("Optional correction or domain knowledge to add before regenerating"),
-      model: z.enum(AUTHORING_MODELS as unknown as [AuthoringModel, ...AuthoringModel[]]).optional().describe("Optional authoring model"),
+      model: z.enum(AUTHORING_MODELS as unknown as [AuthoringModel, ...AuthoringModel[]]).optional().describe("Authoring model (default deepseek-flash)"),
       thinking: z.string().nullable().optional().describe("Per-generation thinking: disabled, adaptive, or enabled:N. Omit or null to inherit."),
       ...generationCredentialFields,
     },

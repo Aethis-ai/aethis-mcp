@@ -387,7 +387,7 @@ export async function resolveGenerationCredential(
   if (model !== undefined && !isAuthoringModel(model)) {
     throw new LlmKeyNotPermittedError(`Unsupported authoring model: ${model}.`);
   }
-  if (model !== "deepseek-flash") {
+  if (model !== undefined && model !== "deepseek-flash") {
     if (args.deepseek_key_env?.trim()) throw new LlmKeyNotPermittedError("A DeepSeek credential reference requires model=deepseek-flash.");
     return { provider: "anthropic", key: await resolveLlmKey(args) };
   }
