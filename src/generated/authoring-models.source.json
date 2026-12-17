@@ -1,5 +1,5 @@
 {
-  "source": "../aethis-core/aethis_core/rules/authoring/providers.py",
+  "source": "engine AuthoringModel Literal",
   "models": [
     "claude-sonnet-5-5",
     "deepseek-flash",
