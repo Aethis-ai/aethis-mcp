@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.8 (2026-12-17)
+
+- Maintenance only; no change to the server, its tools or the accepted authoring models. `scripts/gen-authoring-models.mjs` no longer looks for an engine checkout at a fixed relative path. By default it checks the committed `authoring-models.source.json` and generated `authoring-models.ts` against each other. To compare with the engine, pass its source explicitly with `--engine-source <path>` or `AETHIS_AUTHORING_MODELS_SOURCE`; a configured source that is missing, empty or has no `AuthoringModel` Literal is an error. The generated files no longer record a filesystem path. A dependency-free `node --test` suite (`npm run test:scripts`, also run by `npm test`) covers the generator.
+
 ## 0.24.7 (2026-12-04)
 
 - The authoring-model union is generated from aethis-core's `AuthoringModel`: `aethis_generate_and_test` and `aethis_refine` accept `claude-sonnet-5-5`, `deepseek-flash`, and the legacy `claude-sonnet-5` the engine resolves. Any model outside that set is rejected locally before a provider call. No catalogued OpenAI/Google/DeepInfra model is exposed.
