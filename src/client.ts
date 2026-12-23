@@ -332,7 +332,7 @@ export class AethisClient {
     throw new AethisAPIError(
       400,
       `Invalid rulebook reference '${rulebookId}'. ` +
-        "Expected a slug like 'aethis/uk-fsm' (lowercase, digits, '-') " +
+        "Expected a slug like 'acme/loan-eligibility' (lowercase, digits, '-') " +
         "or an opaque id like 'rb_abc123' (letters, digits, '_', '-').",
     );
   }
@@ -377,7 +377,7 @@ export class AethisClient {
   // Rulebooks are the composed-whole counterpart to rulesets. Today both list
   // and schema endpoints are tenant-scoped (auth required, no anonymous
   // cross-tenant catalogue). Slugs in the
-  // `aethis/uk-fsm` shape contain a forward slash; pass them as-is without
+  // `acme/loan-eligibility` shape contain a forward slash; pass them as-is without
   // encoding so they hit the engine's `{namespace}/{name}` route variant.
 
   async listRulebooks(): Promise<unknown> {
@@ -395,7 +395,7 @@ export class AethisClient {
     // `..`, `?`, `#`, whitespace, or extra `/` past the client.
     //
     //   slug:      `<namespace>/<name>`, lowercase + digits + `-`
-    //              (engine grammar; e.g. `aethis/uk-fsm`)
+    //              (engine grammar; e.g. `acme/loan-eligibility`)
     //   opaque id: `rb_<urlsafe>` — letters, digits, `_`, `-`
     //
     // Slug form preserves the literal `/` so the engine's
@@ -411,7 +411,7 @@ export class AethisClient {
     throw new AethisAPIError(
       400,
       `Invalid rulebook reference '${rulebookId}'. ` +
-        "Expected a slug like 'aethis/uk-fsm' (lowercase, digits, '-') " +
+        "Expected a slug like 'acme/loan-eligibility' (lowercase, digits, '-') " +
         "or an opaque id like 'rb_abc123' (letters, digits, '_', '-').",
     );
   }
@@ -456,7 +456,7 @@ export class AethisClient {
     throw new AethisAPIError(
       400,
       `Invalid rulebook reference '${rulebookId}'. ` +
-        "Expected a slug like 'aethis/uk-fsm' (lowercase, digits, '-') " +
+        "Expected a slug like 'acme/loan-eligibility' (lowercase, digits, '-') " +
         "or an opaque id like 'rb_abc123' (letters, digits, '_', '-').",
     );
   }

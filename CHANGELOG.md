@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.0 (2026-12-23)
+
+- **Changed:** `aethis_discover_sections`, `aethis_discover_fields` and `aethis_review_project` are no longer labelled read-only. They write to the server or can spend your model provider key, so your client may now ask before running them (#70).
+- **Changed:** `aethis_publish`, `aethis_update_rulebook`, `aethis_set_field_spec` and `aethis_set_bundle_contract` are labelled destructive, because each replaces something already stored.
+- **Fixed:** the `aethis_publish` description and refusal message said `force=true` publishes a ruleset with failing tests. It does not: the tests still run, `force` only ignores a failing result from this server's own run, and the API still refuses.
+- **Tests:** the check that a read-only tool never writes now reads the HTTP verb each client method sends instead of matching on its name, and fails for any new non-GET method that has not been reviewed. A second check does the same for the destructive label.
+- **Docs:** the README quick start shows a real response from the concessionary travel pass ruleset, states the limits for calls without a key, lists what leaves your machine (including a DeepSeek key when you use that model), and says which decisions accept ISO dates. The tools table lists all 36 tools.
+- **Docs:** decision-speed figures are removed from the prompts and `docs/` because they are unverified. Accuracy and audit-trail wording in `docs/` is corrected, and tool descriptions use a neutral rulebook example.
+
 ## 0.24.8 (2026-12-17)
 
 - Maintenance only; no change to the server, its tools or the accepted authoring models. `scripts/gen-authoring-models.mjs` no longer looks for an engine checkout at a fixed relative path. By default it checks the committed `authoring-models.source.json` and generated `authoring-models.ts` against each other. To compare with the engine, pass its source explicitly with `--engine-source <path>` or `AETHIS_AUTHORING_MODELS_SOURCE`; a configured source that is missing, empty or has no `AuthoringModel` Literal is an error. The generated files no longer record a filesystem path. A dependency-free `node --test` suite (`npm run test:scripts`, also run by `npm test`) covers the generator.

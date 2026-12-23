@@ -1,6 +1,6 @@
-# Demo: From Policy Wording to Live Decision Engine in 5 Minutes
+# Demo: From Policy Wording to Live Decision Engine
 
-> This is a real transcript from an MCP session. Every tool call, every response, every decision is live and reproducible. No editing, no cherry-picking.
+> A shortened walkthrough based on an April 2026 MCP session. Inputs and outputs are trimmed, and the project and ruleset IDs shown are not publicly available. To run something yourself, use the [Quick start](../README.md#quick-start).
 
 ## The source material
 
@@ -57,7 +57,7 @@ Ruleset created successfully.
 
 ## Step 2: Generate and test
 
-The engine reads the policy wording, generates formal rules, and validates them against all 11 test cases. No LLM is involved in the testing — rules are compiled to formal constraints and evaluated by an SMT solver.
+The engine reads the policy wording, generates formal rules, and validates them against all 11 test cases. No LLM is involved in the testing — rules are compiled to formal constraints and evaluated by a constraint solver.
 
 ```
 aethis_generate_and_test({ project_id: "proj_nVKX4EnfOzOkkmj-" })
@@ -82,7 +82,7 @@ All tests passing! Call aethis_publish to publish.
 Ruleset: car_defect_endorsement:20260408-285d1720
 ```
 
-**11 out of 11 tests pass.** Including the five-level exception chain on which GPT-5.3 scores 7/11 (63.6%) (Simpson, Kozak, Doake, v3.13, 2026 — Table 8b; an earlier claim that GPT-5.4 at low reasoning effort also scored 7/11 was withdrawn in the paper’s v3.8 revision after an instrumented replication returned 11/11). The same paper's §6.10 reports external validation across 9 LegalBench tasks (949 held-out cases) where the engine is significantly more accurate than Sonnet 4.6, Opus 4.7, and GPT-5.4 by combined paired-binomial McNemar's test (all *p* ≤ 0.003); see [`confidently-wrong-benchmark/legalbench/`](https://github.com/Aethis-ai/confidently-wrong-benchmark/tree/main/legalbench) for the full harness.
+**11 out of 11 tests pass.** Including the five-level exception chain on which GPT-5.3 scores 7/11 (63.6%) (Simpson, Kozak, Doake, v3.13, 2026 — Table 8b; an earlier claim that GPT-5.4 at low reasoning effort also scored 7/11 was withdrawn in the paper’s v3.8 revision after an instrumented replication returned 11/11). A pipeline using Claude Sonnet 4.6 to extract facts and Aethis to apply the rules scored 94.8% on 949 held-out LegalBench cases, significantly better than three frontier models alone (§6.10 of the same paper); see [`confidently-wrong-benchmark/legalbench/`](https://github.com/Aethis-ai/confidently-wrong-benchmark/tree/main/legalbench) for the full harness.
 
 ---
 
@@ -105,7 +105,7 @@ The ruleset is now a live API endpoint. Every decision from here uses formal con
 
 ## Step 4: Make decisions
 
-### The scenario GPT gets wrong
+### A scenario GPT-5.3 gets wrong
 
 A £600M pioneer infrastructure project. Design defect. Access damage claim.
 
@@ -149,7 +149,7 @@ aethis_decide({
 
 **Aethis says: COVERED.** Pioneer override (Clause 9(3)) reinstates coverage for design defects on projects >= £500M.
 
-**GPT says: not covered.** It collapses the exception chain and treats the design defect exclusion as absolute.
+**GPT-5.3 says: not covered.** It treats the design defect exclusion as absolute.
 
 ### Add a complication: known defect
 
@@ -187,7 +187,7 @@ aethis_decide({
 { "decision": "eligible" }
 ```
 
-**COVERED again.** The independent engineer assessment lifts the known-defect block. This is depth 5 in the exception chain — the kind of nested logic that LLMs consistently fail on.
+**COVERED again.** The independent engineer assessment lifts the known-defect block. This is depth 5 in the exception chain, and one of the four cases GPT-5.3 got wrong in the comparison below.
 
 ### Early termination: plant equipment
 
@@ -246,8 +246,8 @@ uv run llm_comparison.py construction-all-risks/ \
 
 | Model | Config | Accuracy | Notes |
 |-------|--------|:--------:|-------|
-| **Aethis Engine** | — | **11/11 (100%)** | Deterministic, < 5ms, full audit trail |
-| Claude Opus 4.6 | default | 11/11 (100%) | Correct, but 2-5s per call |
+| **Aethis Engine** | — | 11/11, by construction | Agrees with the fixtures by construction, so this is not a measured accuracy |
+| Claude Opus 4.6 | default | 11/11 (100%) | Correct |
 | Claude Opus 4.6 | temp=1.0 | 11/11 (100%) | Robust even at max temperature |
 | GPT-5.4 | default (high reasoning) | 10/11 (91%) | 1 false negative on enhanced access |
 | Claude Sonnet 4.6 | default | 10/11 (91%) | 1 parse error |
@@ -262,9 +262,8 @@ In production, you can't guarantee the model version won't change, and you can't
 |----------|:---:|:---:|
 | Deterministic | Yes | No |
 | Model-version invariant | Yes | No (91% on GPT-5.4 vs 64% on GPT-5.3) |
-| Latency | < 5ms | 2-5s |
-| Audit trail | Full provenance | Post-hoc rationalisation |
+| Audit trail | On request, with source references | Post-hoc rationalisation |
 | Model deprecation risk | None | Version-dependent |
 | Cost per decision | Near-zero | ~$0.02 |
 
-The LLM is used once, at authoring time, to compile the policy wording into formal logic. After that, every decision is pure constraint evaluation — deterministic, auditable, and instant.
+The LLM is used once, at authoring time, to compile the policy wording into formal logic. After that, every decision is pure constraint evaluation — deterministic, with an audit trail available on request.

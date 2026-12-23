@@ -1964,7 +1964,7 @@ export function createToolHandlers(client: AethisClient) {
             }
           }
           lines.push("", "Fix failures with aethis_generate_and_test or aethis_refine,");
-          lines.push("or call aethis_publish with force=true to override.");
+          lines.push("then publish again. The API refuses to publish while a test fails.");
           return err(lines.join("\n"));
         }
 
@@ -2093,15 +2093,20 @@ const robotHintsField = z
 //
 // The single source of truth for each tool's capability profile:
 //   - `auth`      — "anonymous" (no API key) vs "api_key" (tenant-scoped).
-//   - `mutating`  — does the tool change server-side state?
-//   - `destructive` — a mutation that removes/retires existing content.
+//   - `mutating`  — does the tool change server-side state, or spend the user's
+//     provider key?
+//   - `destructive` — a mutation that overwrites, removes or retires existing content.
 //
-// Two invariants are asserted deterministically in tests/tool-capabilities.test.ts:
+// Four invariants are asserted deterministically in tests/tool-capabilities.test.ts:
 //   1. Containment: no `auth: "anonymous"` tool is `mutating` — anonymous
 //      (no-key) callers have read-only capability only.
 //   2. Parity: the `auth` classification here matches which handlers actually
 //      call `requireAuth` in this file (found by static scan), so the registry
 //      cannot silently drift from the code.
+//   3. Mutation parity: `mutating` matches the HTTP verbs the handler's client
+//      calls send, apart from a short reviewed list of read-only POSTs.
+//   4. Destructive parity: `destructive` matches a reviewed list of the client
+//      methods that replace or remove stored content.
 //
 // MCP tool annotations (readOnlyHint / destructiveHint / openWorldHint) are
 // derived from this registry so a host can render correct destructive/read
@@ -2121,9 +2126,9 @@ export interface ToolCapability {
    * requireAuth; a purely-anonymous tool must not.
    */
   hybrid?: boolean;
-  /** Does the tool change server-side state? */
+  /** Does the tool change server-side state, or spend the user's provider key? */
   mutating: boolean;
-  /** A mutation that removes or retires existing content. */
+  /** A mutation that overwrites, removes or retires existing content. */
   destructive?: boolean;
   /** Repeating the call with the same args has no additional effect. */
   idempotent?: boolean;
@@ -2155,28 +2160,31 @@ export const TOOL_CAPABILITIES: Record<string, ToolCapability> = {
   aethis_list_domain_guidance: { auth: "api_key", mutating: false, title: "List domain guidance" },
   aethis_validate_sections: { auth: "api_key", mutating: false, title: "Validate discovered sections" },
   aethis_validate_fields: { auth: "api_key", mutating: false, title: "Validate discovered fields" },
-  aethis_discover_sections: { auth: "api_key", mutating: false, title: "Discover source sections" },
-  aethis_discover_fields: { auth: "api_key", mutating: false, title: "Discover input fields" },
-  aethis_review_project: { auth: "api_key", mutating: false, title: "Review authoring project" },
   aethis_source: { auth: "api_key", mutating: false, title: "Get compiled ruleset source" },
 
   // -- API key, mutating --
+  // Discovery spends the user's Anthropic key, and field discovery stores its
+  // result on the project. Review records the review; coach=true spends the key.
+  aethis_discover_sections: { auth: "api_key", mutating: true, title: "Discover source sections" },
+  aethis_discover_fields: { auth: "api_key", mutating: true, title: "Discover input fields" },
+  aethis_review_project: { auth: "api_key", mutating: true, title: "Review authoring project" },
   aethis_create_rulebook: { auth: "api_key", mutating: true, title: "Create rulebook" },
-  aethis_update_rulebook: { auth: "api_key", mutating: true, idempotent: true, title: "Update rulebook" },
+  aethis_update_rulebook: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Update rulebook" },
   aethis_create_ruleset: { auth: "api_key", mutating: true, title: "Create ruleset (TDD)" },
   aethis_set_tests: { auth: "api_key", mutating: true, destructive: true, title: "Replace complete test suite" },
   aethis_add_guidance: { auth: "api_key", mutating: true, title: "Add project guidance" },
   aethis_add_domain_guidance: { auth: "api_key", mutating: true, title: "Add domain guidance" },
-  aethis_set_field_spec: { auth: "api_key", mutating: true, idempotent: true, title: "Set field spec" },
-  aethis_set_bundle_contract: { auth: "api_key", mutating: true, idempotent: true, title: "Set bundle contract" },
+  aethis_set_field_spec: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Set field spec" },
+  aethis_set_bundle_contract: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Set bundle contract" },
   aethis_refine_sections: { auth: "api_key", mutating: true, title: "Refine sections" },
   aethis_refine_fields: { auth: "api_key", mutating: true, title: "Refine fields" },
   aethis_generate_and_test: { auth: "api_key", mutating: true, title: "Generate and test rules" },
   aethis_refine: { auth: "api_key", mutating: true, title: "Refine ruleset" },
-  aethis_publish: { auth: "api_key", mutating: true, title: "Publish ruleset" },
   aethis_cancel_generation: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Cancel generation" },
 
   // -- API key, mutating + destructive --
+  // Publishing retires the project's previously active version.
+  aethis_publish: { auth: "api_key", mutating: true, destructive: true, title: "Publish ruleset" },
   aethis_archive_project: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Archive project" },
   aethis_archive_ruleset: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Archive ruleset" },
 };
@@ -2336,10 +2344,10 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
 
   server.tool(
     "aethis_decide",
-    "Evaluate eligibility against either a single published ruleset (ruleset_id) or a composed rulebook (rulebook_id). Provide exactly one. A rulebook composes multiple rulesets via outcome_logic — use it for the whole-form decision (e.g. `aethis/uk-fsm`). A ruleset is one section in isolation (e.g. `aethis/uk-fsm/child-eligibility`). Returns eligible/not_eligible/undetermined with optional trace and explanation. When undetermined, includes next_question and optimal_path. Rulebook evaluation always requires an API key; ruleset evaluation can be anonymous against public rulesets.",
+    "Evaluate eligibility against either a single published ruleset (ruleset_id) or a composed rulebook (rulebook_id). Provide exactly one. A rulebook composes multiple rulesets via outcome_logic — use it for the whole-form decision (e.g. `acme/loan-eligibility`). A ruleset is one section in isolation (e.g. `aethis/concessionary-travel-pass`). Returns eligible/not_eligible/undetermined with optional trace and explanation. When undetermined, includes next_question and optimal_path. Rulebook evaluation always requires an API key; ruleset evaluation can be anonymous against public rulesets.",
     {
       ruleset_id: z.string().optional().describe("The ID or slug of a single published ruleset. Mutually exclusive with rulebook_id."),
-      rulebook_id: z.string().optional().describe("The ID or slug of a composed rulebook (e.g. `aethis/uk-fsm`). Mutually exclusive with ruleset_id. Requires an API key — anonymous callers get HTTP 401."),
+      rulebook_id: z.string().optional().describe("The ID or slug of a composed rulebook (e.g. `acme/loan-eligibility`). Mutually exclusive with ruleset_id. Requires an API key — anonymous callers get HTTP 401."),
       field_values: z.record(jsonObjectKey, z.unknown()).describe("Input field values (see aethis_schema for required fields)"),
       include_trace: z.boolean().optional().describe("Include the full evaluation trace showing how each rule was evaluated"),
       include_explanation: z.boolean().optional().describe("Include human-readable rule explanations with source citations"),
@@ -2365,7 +2373,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "Get the ruleset-map graph for a single published ruleset (ruleset_id) or a composed rulebook (rulebook_id) — provide exactly one. Returns {ruleset_id|rulebook_id, slug, name, graph: {nodes, edges, sections, stats}, mermaid}: each node's display.sentence / display.routes / display.expr shows how that branch composes, and mermaid is a ready-to-render diagram string. Use this to visualise or explain a ruleset's/rulebook's structure before or instead of aethis_explain. Ruleset graphs may be public (no auth for public showcase rulesets); rulebook graphs always require an API key.",
     {
       ruleset_id: z.string().optional().describe("The ID or slug of a single published ruleset. Mutually exclusive with rulebook_id."),
-      rulebook_id: z.string().optional().describe("The slug (e.g. `aethis/uk-fsm`) or opaque id (`rb_*`) of a composed rulebook. Mutually exclusive with ruleset_id. Requires an API key — anonymous callers get HTTP 401."),
+      rulebook_id: z.string().optional().describe("The slug (e.g. `acme/loan-eligibility`) or opaque id (`rb_*`) of a composed rulebook. Mutually exclusive with ruleset_id. Requires an API key — anonymous callers get HTTP 401."),
     },
     toolAnnotations("aethis_graph"),
     (args) => handlers.aethis_graph(args),
@@ -2440,7 +2448,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
 
   server.tool(
     "aethis_list_rulebooks",
-    "List rulebooks (composed wholes that bridge multiple rulesets) in the current tenant. Returns rulebook_id, slug (e.g. `aethis/uk-fsm`), name, domain, status (draft/active/archived), version, outcome_logic (the composition Expr AST), ruleset_refs, and timestamps. Use this when the user asks 'what rulebooks exist?' or to disambiguate whether several `<ns>/<x>/*` rulesets are bridged into one parent rulebook. Tenant-scoped — requires an API key. Pass a returned rulebook_id or slug to aethis_decide (rulebook_id arg) or aethis_rulebook_schema.",
+    "List rulebooks (composed wholes that bridge multiple rulesets) in the current tenant. Returns rulebook_id, slug (e.g. `acme/loan-eligibility`), name, domain, status (draft/active/archived), version, outcome_logic (the composition Expr AST), ruleset_refs, and timestamps. Use this when the user asks 'what rulebooks exist?' or to disambiguate whether several `<ns>/<x>/*` rulesets are bridged into one parent rulebook. Tenant-scoped — requires an API key. Pass a returned rulebook_id or slug to aethis_decide (rulebook_id arg) or aethis_rulebook_schema.",
     toolAnnotations("aethis_list_rulebooks"),
     () => handlers.aethis_list_rulebooks({}),
   );
@@ -2454,8 +2462,8 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
 
   server.tool(
     "aethis_rulebook_schema",
-    "Get the composition + aggregated input fields for a rulebook. Returns the outcome_logic Expr AST (how the bridged rulesets compose, e.g. `A AND (B OR C)`), the list of bridged rulesets (ruleset_name, ruleset_id, slug, status), and the union of all required input fields. Use this BEFORE aethis_decide on a rulebook_id to know what field_values to supply, or to inspect how a rulebook is wired. Pass a rulebook slug (e.g. `aethis/uk-fsm`) or opaque id (`rb_*`).",
-    { rulebook_id: z.string().describe("The slug (e.g. `aethis/uk-fsm`) or opaque id (`rb_*`) of the rulebook") },
+    "Get the composition + aggregated input fields for a rulebook. Returns the outcome_logic Expr AST (how the bridged rulesets compose, e.g. `A AND (B OR C)`), the list of bridged rulesets (ruleset_name, ruleset_id, slug, status), and the union of all required input fields. Use this BEFORE aethis_decide on a rulebook_id to know what field_values to supply, or to inspect how a rulebook is wired. Pass a rulebook slug (e.g. `acme/loan-eligibility`) or opaque id (`rb_*`).",
+    { rulebook_id: z.string().describe("The slug (e.g. `acme/loan-eligibility`) or opaque id (`rb_*`) of the rulebook") },
     toolAnnotations("aethis_rulebook_schema"),
     (args) => handlers.aethis_rulebook_schema(args),
   );
@@ -2464,9 +2472,9 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "aethis_create_rulebook",
     "Create a new Rulebook — the composed-whole execution unit that bridges multiple rulesets (the parts) via outcome_logic. Created empty: no rulesets, no field vocabulary, no tests, status='draft'. Populate afterwards with aethis_create_ruleset for each section, then wire up the field vocabulary and composition logic before publishing. Requires an API key.",
     {
-      name: z.string().describe("Human-readable name for the rulebook (e.g. 'UK FSM')"),
-      domain: z.string().optional().describe("Domain hint, lower-snake (e.g. 'uk_fsm')"),
-      slug: z.string().optional().describe("Stable human-readable alias (e.g. 'aethis/uk-fsm'). Globally unique when set; recommended for any rulebook referenced from outside this session."),
+      name: z.string().describe("Human-readable name for the rulebook (e.g. 'Loan Eligibility')"),
+      domain: z.string().optional().describe("Domain hint, lower-snake (e.g. 'loan_eligibility')"),
+      slug: z.string().optional().describe("Stable human-readable alias (e.g. 'acme/loan-eligibility'). Globally unique when set; recommended for any rulebook referenced from outside this session."),
       description: z.string().optional().describe("Optional description"),
       robot_hints: robotHintsField,
     },
@@ -2478,7 +2486,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "aethis_update_rulebook",
     "Update a Rulebook's name, description, slug, or robot_hints (assistant guidance for the conversational agent). Provide at least one field to change; omitted fields are left as-is. Requires an API key.",
     {
-      rulebook_id: z.string().describe("The slug (e.g. `aethis/uk-fsm`) or opaque id (`rb_*`) of the rulebook to update"),
+      rulebook_id: z.string().describe("The slug (e.g. `acme/loan-eligibility`) or opaque id (`rb_*`) of the rulebook to update"),
       name: z.string().optional().describe("New human-readable name"),
       description: z.string().optional().describe("New description"),
       slug: z.string().optional().describe("New stable alias"),
@@ -2763,10 +2771,10 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
 
   server.tool(
     "aethis_publish",
-    "Publish the latest rule ruleset. Runs tests first and refuses if they fail unless force=true. Auto-deprecates previous active ruleset.",
+    "Publish the latest rule ruleset. Runs tests first and refuses if any fail; the API runs its own check and also refuses. Retires the project's previously active ruleset.",
     {
       project_id: z.string().describe("The project ID"),
-      force: z.boolean().optional().describe("Publish even if tests are not all passing"),
+      force: z.boolean().optional().describe("Send the publish request even when this server's own test run fails. The tests still run, and the API still refuses if one fails, so this does not publish a failing ruleset."),
       label: z.string().optional().describe("Human-readable label for this ruleset version, e.g. 'v5 — raw facts, date arithmetic'. Stored on the ruleset and shown in aethis_list_rulesets."),
       name: z.string().optional().describe("Override the human-readable section name for this ruleset. When omitted, the ruleset keeps the name set at generation time (a titlecase of section_id, e.g. 'income_check' → 'Income Check'). Section names are surfaced in rulebook responses so end users can see which sections compose a rulebook."),
     },
@@ -2902,7 +2910,7 @@ For interactive eligibility checks where you don't have all inputs upfront:
 
 ## Key Facts
 - Decisions are deterministic: same inputs always produce the same output
-- Decisions are fast (<1ms) — no LLM at inference time, pure constraint evaluation
+- No language model runs at decision time — a decision is pure constraint evaluation
 - The decision API needs no authentication — only the ruleset_id is required
 - Use aethis_explain to show users what rules apply before they start`;
 }
@@ -3064,7 +3072,7 @@ async function main(): Promise<void> {
         "- Decision tools (aethis_decide, aethis_schema, aethis_explain, aethis_next_question) need no authentication",
         "- aethis_discover_rulesets is the no-auth catalogue browser — use it whenever the user wants to explore what's available without committing to a tenant",
         "- Authoring tools need an API key (AETHIS_API_KEY or 'aethis login')",
-        "- Decisions are deterministic, <1ms, no LLM at inference time — all rules are pre-compiled",
+        "- Decisions are deterministic, no LLM at inference time — all rules are pre-compiled",
         "",
         "## Reporting decisions",
         "- Every factual claim in your prose must trace to a field in the tool response. If it is not in the JSON, do not assert it.",

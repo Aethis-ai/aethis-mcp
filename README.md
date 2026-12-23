@@ -2,13 +2,13 @@
 
 # aethis-mcp
 
-MCP server for the Aethis decision engine. Compile legislation, policy, contracts, and regulation into deterministic logic — same input, same answer, every time, with a full audit trail.
+MCP server for the Aethis decision engine. Compile legislation, policy, contracts, and regulation into deterministic logic — same input, same answer, every time, with an audit trail available on request.
 
 [![npm version](https://img.shields.io/npm/v/aethis-mcp.svg)](https://www.npmjs.com/package/aethis-mcp)
 [![Docs](https://img.shields.io/badge/docs-docs.aethis.ai-blue)](https://docs.aethis.ai)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Install](#install) · [Skills](#skills) · [Quick start](#quick-start) · [Tools](#tools) · [Setup](#setup) · [Authoring](#authoring-private-beta) · [DSL](#dsl-capabilities) · [Troubleshooting](#troubleshooting)
+[Install](#install) · [Skills](#skills) · [Quick start](#quick-start) · [Tools](#tools) · [Setup](#setup) · [What leaves your machine](#what-leaves-your-machine) · [Authoring](#authoring-private-beta) · [DSL](#dsl-capabilities) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -55,24 +55,39 @@ The skills package provides workflows for policy-to-ruleset authoring, test/refi
 
 ```
 aethis_decide({
-  ruleset_id: "aethis/spacecraft-crew-certification",
-  field_values: { "space.crew.species": "Vogon" },
+  ruleset_id: "aethis/concessionary-travel-pass",
+  field_values: {
+    "travel.applicant.is_uk_resident": true,
+    "travel.applicant.date_of_birth": "1950-01-01",
+    "travel.application.date": "2026-12-23"
+  },
   include_trace: true
 })
 ```
 
+The response, trimmed to the main fields:
+
 ```json
 {
-  "decision": "not_eligible",
-  "fields_provided": 1,
-  "fields_evaluated": 11,
+  "decision": "eligible",
+  "ruleset_id": "concessionary-travel-pass:20261023-50a88d8e",
+  "ruleset_version": "v5",
+  "fields_evaluated": 4,
+  "fields_provided": 3,
   "trace": {
-    "species_check": "FAIL — species is 'Vogon' (disqualifying, Section 3)"
+    "status": "eligible",
+    "path": "residency_check",
+    "group_statuses": {
+      "residency_check": "satisfied",
+      "eligibility_route": "satisfied"
+    }
   }
 }
 ```
 
-Public rulesets work without a key. Browse: `aethis_discover_rulesets({})` or [docs.aethis.ai](https://docs.aethis.ai).
+The full trace also quotes the source passage behind each rule. Leave `include_trace` out and `trace` is `null`. Without a key, a call with a trace costs 6 units, so about three a minute.
+
+Public rulesets work without a key. Browse: `aethis_discover_rulesets({})` or [docs.aethis.ai](https://docs.aethis.ai). Without a key you get 20 units a minute, 300 an hour and 2,000 a day. A plain decision is 1 unit. A trace, an explanation and a graph overlay each add 5.
 
 Engine determinism + accuracy benchmarks: [Aethis-ai/confidently-wrong-benchmark](https://github.com/Aethis-ai/confidently-wrong-benchmark).
 
@@ -80,21 +95,23 @@ Engine determinism + accuracy benchmarks: [Aethis-ai/confidently-wrong-benchmark
 
 ## Tools
 
-36 tools across six groups.
+36 tools. The ones marked public need no key.
 
 | Group | Access | Tools |
 |-------|--------|-------|
 | **Decision** | public | `aethis_decide`, `aethis_schema`, `aethis_next_question`, `aethis_explain`, `aethis_explain_failure`, `aethis_graph` |
 | **Discovery — public catalogue** | public | `aethis_discover_rulesets` |
-| **Discovery — your tenant** | private beta | `aethis_list_projects`, `aethis_list_rulesets`, `aethis_list_rulebooks`, `aethis_rulebook_schema` |
+| **Discovery — your tenant** | private beta | `aethis_list_projects`, `aethis_list_rulesets`, `aethis_list_rulebooks`, `aethis_rulebook_schema`, `aethis_usage` |
 | **Authoring — rulebooks** | private beta | `aethis_create_rulebook`, `aethis_update_rulebook` |
 | **Authoring — sections & fields** | private beta | `aethis_discover_sections`, `aethis_refine_sections`, `aethis_validate_sections`, `aethis_set_field_spec`, `aethis_set_bundle_contract`, `aethis_discover_fields`, `aethis_refine_fields`, `aethis_validate_fields` |
-| **Authoring — generation** | private beta | `aethis_create_ruleset`, `aethis_set_tests`, `aethis_add_guidance`, `aethis_list_guidance`, `aethis_generate_and_test`, `aethis_generation_status`, `aethis_cancel_generation`, `aethis_refine`, `aethis_publish`, `aethis_add_domain_guidance`, `aethis_list_domain_guidance` |
+| **Authoring — generation** | private beta | `aethis_create_ruleset`, `aethis_set_tests`, `aethis_add_guidance`, `aethis_list_guidance`, `aethis_generate_and_test`, `aethis_generation_status`, `aethis_cancel_generation`, `aethis_refine`, `aethis_review_project`, `aethis_publish`, `aethis_add_domain_guidance`, `aethis_list_domain_guidance` |
 | **Management** | private beta | `aethis_archive_project`, `aethis_archive_ruleset` |
 
 `aethis_graph` is public for a public showcase ruleset (`ruleset_id`) and tenant-scoped for a rulebook (`rulebook_id`) — it returns the ruleset-map graph (`{nodes, edges, sections, stats}`, each node's `display.sentence`/`display.routes`/`display.expr`) plus a ready-to-render `mermaid` diagram string. Pass `include_graph_overlay: true` to `aethis_decide` to get that same graph back with a specific decision's per-criterion status (`satisfied`/`not_satisfied`/`pending`) stamped onto it (`graph_overlay` in the response) — a "you are here" map for those inputs.
 
 `aethis_create_rulebook` / `aethis_update_rulebook` manage a Rulebook's identity (name/domain/slug/description) and `robot_hints` — beat-keyed natural-language guidance for the conversational agent. Active beats: `general_context`, `preamble`, `session_start`, `postamble`, `session_end`, `stuck`. Reserved (accepted, not yet acted on): `persona`, `conversational_style`, `section_transition`. Composition (bridging rulesets via `outcome_logic`) is a separate, larger surface not covered by these two tools yet.
+
+Each tool tells your client whether it is read-only. Tools that change something on the server or spend your model provider key are not, so your client can ask before running them. That includes `aethis_discover_sections`, `aethis_discover_fields` and `aethis_review_project`. Tools that overwrite, retire or remove something already stored are also marked destructive, such as `aethis_publish`, `aethis_set_tests` and `aethis_set_field_spec`.
 
 ### Workflows
 
@@ -169,6 +186,7 @@ Add to `~/.cursor/mcp.json` or `~/.codeium/windsurf/mcp_config.json` (same JSON 
 - `XDG_CONFIG_HOME` — absolute config directory containing `aethis/credentials`. Relative values and credentials symlinks escaping your home/config directory are refused; credential files must have no group/other permission bits (normally `0600`).
 - `AETHIS_API_KEY` — optional deliberate process-environment override for the platform key. Prefer saved-profile references when installing; avoid putting raw keys in host config or command arguments. The host must securely supply the process environment; it may not inherit your shell environment.
 - `AETHIS_ANTHROPIC_KEY_ENV` — the **name** of the env var holding the Anthropic key Aethis authoring tools may use (e.g. `AETHIS_ANTHROPIC_KEY`). The server never reads a provider key from the environment unless you set this. See [Passing your Anthropic key safely](#passing-your-anthropic-key-safely).
+- `AETHIS_DEEPSEEK_KEY_ENV` — the **name** of the env var holding your DeepSeek key. Needed only for `model: "deepseek-flash"`.
 - Rotate via `aethis account generate` + `aethis account revoke <key_id>`. Mint one key per machine for surgical revocation.
 
 ### Credential precedence and restart behavior
@@ -181,9 +199,9 @@ The server keeps its authenticated startup key and endpoint paired until restart
 
 ### Passing your Anthropic key safely
 
-Authoring tools (`aethis_generate_and_test`, `aethis_refine`, `aethis_discover_fields`, `aethis_refine_fields`, `aethis_discover_sections`, `aethis_refine_sections`) need an Anthropic API key per call. Three accepted forms — listed in **preferred order**:
+Authoring tools (`aethis_generate_and_test`, `aethis_refine`, `aethis_discover_fields`, `aethis_refine_fields`, `aethis_discover_sections`, `aethis_refine_sections`) need an Anthropic API key per call. The exception is `aethis_generate_and_test` or `aethis_refine` with `model: "deepseek-flash"`, which sends your DeepSeek key instead: set `AETHIS_DEEPSEEK_KEY_ENV` to the name of the variable that holds it. For Anthropic there are three accepted forms — listed in **preferred order**:
 
-The server sends a provider key to Aethis **only when you configured one for Aethis**. It never picks up `ANTHROPIC_API_KEY` (or any other variable) from your environment on its own, and an env-var name supplied in a tool call by the host model is refused unless it is the one you configured. Only Anthropic keys (`sk-ant-…`) are accepted; anything else is refused locally and not sent.
+The server sends a provider key to Aethis **only when you configured one for Aethis**. It never picks up `ANTHROPIC_API_KEY` (or any other variable) from your environment on its own, and an env-var name supplied in a tool call by the host model is refused unless it is the one you configured. The forms below accept only Anthropic keys (`sk-ant-…`); anything else is refused locally and not sent.
 
 1. **`AETHIS_ANTHROPIC_KEY_ENV`** (recommended). In the MCP server config, put the key in a dedicated env var and name that var in `AETHIS_ANTHROPIC_KEY_ENV`. Tools then use it automatically. The raw value never appears in the tool call payload, so it does not land in the MCP host's session transcript on disk.
 
@@ -216,6 +234,21 @@ The server sends a provider key to Aethis **only when you configured one for Aet
    ```
 
 3. **`anthropic_key`** (deprecated). Pass the raw key as a tool argument. Accepted for backwards compatibility, but the raw value is written verbatim to the host's session transcript JSONL on disk. If a key was ever passed this way, rotate it before relying on the safer forms.
+
+---
+
+## What leaves your machine
+
+This server runs locally and calls the Aethis API over HTTPS. It sends:
+
+- **Decisions:** the ruleset or rulebook ID and the field values you supply.
+- **Authoring:** your source text, test cases, guidance and field definitions.
+- **Your Aethis API key,** if you configured one, and a client name and version (`X-Aethis-Client`).
+- **Your model provider key,** only on authoring calls that use a model, and only if you configured it for Aethis. This is your Anthropic key, or your DeepSeek key when you generate or refine with `model: "deepseek-flash"`.
+
+At startup it also asks `registry.npmjs.org` for the latest version. Set `AETHIS_DISABLE_UPDATE_CHECK=1` to turn that off.
+
+Use made-up values when you try the public rulesets, not a real person's details. How Aethis handles what it receives: [aethis.ai/privacy](https://aethis.ai/privacy).
 
 ---
 
@@ -340,13 +373,13 @@ aethis_explain_failure({
 ```
 
 > [!IMPORTANT]
-> **Tests are the publish gate.** `aethis_publish` refuses to publish a ruleset with a failing test. SMEs write the tests; the LLM generates the rules from source text + guidance; the platform refuses to ship rules that don't satisfy the tests. Better tests = faster convergence.
+> **Tests are the publish gate.** `aethis_publish` refuses to publish a ruleset with a failing test. `force: true` makes this server send the request even when its own test run fails; the API runs its own check and still refuses. SMEs write the tests; the LLM generates the rules from source text + guidance. Passing tests show the rules match those tests, not that they match the source everywhere. Better tests = faster convergence.
 
 > [!IMPORTANT]
-> Anthropic key required for authoring. Configure `AETHIS_ANTHROPIC_KEY_ENV` or use `anthropic_key_keychain` (macOS keychain ref) rather than the raw `anthropic_key` argument — see [Passing your Anthropic key safely](#passing-your-anthropic-key-safely). Used per-request, never stored server-side; the raw form, however, lands in the MCP host's session transcript on disk.
+> Authoring with a model needs an Anthropic key (or a DeepSeek key for `model: "deepseek-flash"`). For Anthropic, configure `AETHIS_ANTHROPIC_KEY_ENV` or use `anthropic_key_keychain` (macOS keychain ref) rather than the raw `anthropic_key` argument — see [Passing your Anthropic key safely](#passing-your-anthropic-key-safely). Used per-request, never stored server-side; the raw form, however, lands in the MCP host's session transcript on disk.
 
 > [!IMPORTANT]
-> DATE fields use integer ordinals (`date.toordinal()`), not ISO strings. `2025-04-13` = `739354`. Quick conversion: `python3 -c "from datetime import date; print(date(2025,4,13).toordinal())"`.
+> DATE fields in a ruleset decision accept an ISO date (`"2025-04-13"`) or an integer ordinal (`date.toordinal()`, here `739354`). Rulebook decisions take the ordinal only. Quick conversion: `python3 -c "from datetime import date; print(date(2025,4,13).toordinal())"`.
 
 ---
 
@@ -360,7 +393,7 @@ aethis_explain_failure({
 | `Bool` | True / false |
 | `Int` | Integer (counts, money as pence, percentages as integers) |
 | `Enum` | Closed set of named values |
-| `Date` | Integer ordinal — `date.toordinal()` |
+| `Date` | ISO date (`YYYY-MM-DD`) in ruleset decisions, or integer ordinal (`date.toordinal()`) |
 | `Duration` | Integer days |
 | `String` | Free text — prefer `Enum` for known sets |
 
@@ -399,10 +432,10 @@ aethis_explain_failure({
 | `API key is required` | `AETHIS_API_KEY` not set (authoring) | Configure in MCP client settings, not shell profile |
 | `X-Anthropic-Key header is required` | Missing Anthropic key | Set `AETHIS_ANTHROPIC_KEY_ENV` in the MCP server config (preferred), or pass `anthropic_key_keychain` / `anthropic_key` on the tool call. See [Passing your Anthropic key safely](#passing-your-anthropic-key-safely). |
 | `Ruleset not found` (404) | Wrong ID or archived | `aethis_list_projects` → `aethis_list_rulesets` |
-| `Rate limit exceeded` (429) | Daily limit | Client retries automatically. [eng@aethis.ai](mailto:eng@aethis.ai) for higher tier |
+| `Rate limit exceeded` (429) | Per-minute, hourly or daily limit reached | Client retries automatically. [eng@aethis.ai](mailto:eng@aethis.ai) for higher tier |
 | `Cannot publish: tests failing` | Tests don't pass | `aethis_refine` until all tests pass |
 | Generation timeout (504) | Server still generating (5–15 min normal) | Wait, then `aethis_list_rulesets({ project_id })` to check. Don't re-trigger |
-| `Expected an integer for <field>, got str` | DATE field passed as ISO string | Use `date.toordinal()` integer |
+| `Invalid value for field '<field>' — date fields take …` | The date is not a real `YYYY-MM-DD` date, or an ISO date was sent to a rulebook | Correct the date, or send the `date.toordinal()` integer |
 
 ---
 
