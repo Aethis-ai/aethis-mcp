@@ -1871,7 +1871,28 @@ describe("aethis_publish", () => {
     expect(output).toContain("<api_response");
   });
 
-  it("force publishes despite failures", async () => {
+  it("a failing suite is refused without offering force as a way round the API's own check", async () => {
+    const client = mockClient({
+      runTests: vi.fn().mockResolvedValue({ total: 2, passed: 1, failed: 1, errors: 0, results: [] }),
+    });
+    const result = await createToolHandlers(client).aethis_publish({ project_id: "p_1" });
+    expect(result.isError).toBe(true);
+    expect(text(result)).not.toContain("to override");
+    expect(client.publish as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+  });
+
+  it("force skips only the local test check; the API's refusal still reaches the user", async () => {
+    const client = mockClient({
+      runTests: vi.fn().mockResolvedValue({ total: 2, passed: 1, failed: 1, errors: 0, results: [] }),
+      publish: vi.fn().mockRejectedValue(new AethisAPIError(422, "Cannot publish: 1/2 tests passing")),
+    });
+    const result = await createToolHandlers(client).aethis_publish({ project_id: "p_1", force: true });
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("1/2 tests passing");
+    expect(client.publish as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("p_1", undefined, undefined);
+  });
+
+  it("force sends the publish request when the local check fails", async () => {
     const client = mockClient({
       runTests: vi.fn().mockResolvedValue({ total: 2, passed: 1, failed: 1, errors: 0, results: [] }),
       publish: vi.fn().mockResolvedValue({ ruleset_id: "b_1", version: "v2", deprecated_rulesets: [] }),

@@ -7,7 +7,7 @@
  * it deliberately carries no schema (no field types, no required flags). Those
  * come live from the deployed OpenAPI document. What lives here is the
  * *correspondence*: which operation a tool drives and which engine field each
- * zod field maps to (including renames like `force -> force_unsafe`).
+ * zod field maps to (including renames like `feedback -> guidance_text`).
  *
  * Discipline: every one of the 36 `server.tool()` registrations
  * MUST appear here, and every operation named here MUST exist in the deployed
@@ -27,7 +27,7 @@ export interface EndpointRef {
   path: string;
   /**
    * zod field -> engine JSON body field name. Same name unless renamed
-   * (e.g. `{ force: "force_unsafe" }`). Only for operations with a JSON body.
+   * (e.g. `{ feedback: "guidance_text" }`). Only for operations with a JSON body.
    */
   body?: Record<string, string>;
   /** zod field -> OpenAPI `in: path` parameter name. */
@@ -466,9 +466,11 @@ export const TOOL_ENDPOINT_MAP: Record<string, ToolMapEntry> = {
         method: "POST",
         path: `${PUB}/projects/{project_id}/publish`,
         pathParams: { project_id: "project_id" },
-        body: { force: "force_unsafe", label: "label", name: "name" },
+        body: { label: "label", name: "name" },
       },
     ],
+    // Skips this server's own pre-publish test run; never sent to the API.
+    mcpOnly: ["force"],
   },
 
   aethis_set_tests: {

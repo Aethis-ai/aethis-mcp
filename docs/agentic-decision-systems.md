@@ -27,11 +27,11 @@ An AI agent designs the decision system. A formal engine executes the decisions.
 │                                                                  │
 │  aethis_decide({ ruleset_id, field_values })                      │
 │       ↓                                                          │
-│  SMT constraint evaluation  →  eligible / not_eligible           │
+│  Constraint evaluation  →  eligible / not_eligible               │
 │       +                                                          │
-│  Full audit trail  →  decision → rule → source clause            │
+│  Audit trail on request  →  decision → rule → source clause      │
 │                                                                  │
-│  < 5ms  •  deterministic  •  same answer every time              │
+│  <1ms median in the engine  •  deterministic  •  no LLM          │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -44,9 +44,9 @@ An AI agent designs the decision system. A formal engine executes the decisions.
 
 The separation means:
 - **No model versioning risk.** Published rules are immutable. A model update doesn't change yesterday's decisions.
-- **Full provenance.** Every decision traces through the exact rule to the exact source clause. Not a post-hoc rationalisation — the actual logical path.
+- **Provenance on request.** Ask for a trace and a decision shows the rules it applied and the source passages they came from. Not a post-hoc rationalisation — the actual logical path.
 - **Audit-ready.** A regulator can verify the determination by checking the logical path against the policy wording.
-- **Near-zero marginal cost.** After compilation, each decision costs fractions of a cent and takes < 5ms.
+- **Near-zero marginal cost.** After compilation, each decision costs fractions of a cent and takes <1ms median inside the engine.
 
 ## Integration patterns
 
@@ -115,9 +115,9 @@ The engine returns `eligible` or `not_eligible` — or `undetermined` with the o
 
 | Use case | Agent designs | Engine decides |
 |----------|:---:|:---:|
-| Insurance claims adjudication | Reads policy wording, writes exclusion rules | Evaluates each claim in < 5ms |
+| Insurance claims adjudication | Reads policy wording, writes exclusion rules | Evaluates each claim deterministically |
 | Loan eligibility | Reads lending criteria, encodes thresholds | Pre-qualifies applicants deterministically |
-| Regulatory compliance | Reads legislation, captures exemption chains | Assesses eligibility with full audit trail |
+| Regulatory compliance | Reads legislation, captures exemption chains | Assesses eligibility, with an audit trail on request |
 | Benefits entitlement | Reads welfare regulations, models means tests | Determines eligibility with provenance |
 | Safety certification | Reads certification standards, encodes requirements | Certifies compliance formally |
 
