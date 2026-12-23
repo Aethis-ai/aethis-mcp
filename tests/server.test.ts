@@ -1881,7 +1881,7 @@ describe("aethis_publish", () => {
     expect(client.publish as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
   });
 
-  it("force skips only the local test check; the API's refusal still reaches the user", async () => {
+  it("force ignores only the local test result; the API's refusal still reaches the user", async () => {
     const client = mockClient({
       runTests: vi.fn().mockResolvedValue({ total: 2, passed: 1, failed: 1, errors: 0, results: [] }),
       publish: vi.fn().mockRejectedValue(new AethisAPIError(422, "Cannot publish: 1/2 tests passing")),

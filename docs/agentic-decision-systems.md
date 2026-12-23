@@ -31,7 +31,7 @@ An AI agent designs the decision system. A formal engine executes the decisions.
 │       +                                                          │
 │  Audit trail on request  →  decision → rule → source clause      │
 │                                                                  │
-│  <1ms median in the engine  •  deterministic  •  no LLM          │
+│  Deterministic  •  same answer every time                        │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -46,7 +46,7 @@ The separation means:
 - **No model versioning risk.** Published rules are immutable. A model update doesn't change yesterday's decisions.
 - **Provenance on request.** Ask for a trace and a decision shows the rules it applied and the source passages they came from. Not a post-hoc rationalisation — the actual logical path.
 - **Audit-ready.** A regulator can verify the determination by checking the logical path against the policy wording.
-- **Near-zero marginal cost.** After compilation, each decision costs fractions of a cent and takes <1ms median inside the engine.
+- **Near-zero marginal cost.** After compilation, each decision costs fractions of a cent.
 
 ## Integration patterns
 

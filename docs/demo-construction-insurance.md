@@ -1,4 +1,4 @@
-# Demo: From Policy Wording to Live Decision Engine in 5 Minutes
+# Demo: From Policy Wording to Live Decision Engine
 
 > A shortened walkthrough based on an April 2026 MCP session. Inputs and outputs are trimmed, and the project and ruleset IDs shown are not publicly available. To run something yourself, use the [Quick start](../README.md#quick-start).
 
@@ -247,7 +247,7 @@ uv run llm_comparison.py construction-all-risks/ \
 | Model | Config | Accuracy | Notes |
 |-------|--------|:--------:|-------|
 | **Aethis Engine** | — | 11/11, by construction | Agrees with the fixtures by construction, so this is not a measured accuracy |
-| Claude Opus 4.6 | default | 11/11 (100%) | Correct, but 2-5s per call |
+| Claude Opus 4.6 | default | 11/11 (100%) | Correct |
 | Claude Opus 4.6 | temp=1.0 | 11/11 (100%) | Robust even at max temperature |
 | GPT-5.4 | default (high reasoning) | 10/11 (91%) | 1 false negative on enhanced access |
 | Claude Sonnet 4.6 | default | 10/11 (91%) | 1 parse error |
@@ -262,7 +262,6 @@ In production, you can't guarantee the model version won't change, and you can't
 |----------|:---:|:---:|
 | Deterministic | Yes | No |
 | Model-version invariant | Yes | No (91% on GPT-5.4 vs 64% on GPT-5.3) |
-| Latency | <1ms median inside the engine, plus network time | 2-5s |
 | Audit trail | On request, with source references | Post-hoc rationalisation |
 | Model deprecation risk | None | Version-dependent |
 | Cost per decision | Near-zero | ~$0.02 |

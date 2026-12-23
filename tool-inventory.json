@@ -519,7 +519,7 @@
       "annotations": {
         "title": "Set bundle contract",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true
       }
@@ -535,7 +535,7 @@
       "annotations": {
         "title": "Set field spec",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true
       }
@@ -573,7 +573,7 @@
       "annotations": {
         "title": "Update rulebook",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true
       }

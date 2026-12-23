@@ -80,6 +80,38 @@ const READ_ONLY_NON_GET: Record<string, string> = {
   validateFields: "compares the request with stored fields; read scope",
 };
 
+/**
+ * What each writing client method does to content that is already stored.
+ * "replaces" = it overwrites, retires or removes something; the tool must send
+ * destructiveHint: true. "adds" = earlier content stays. A writing method in
+ * neither list fails the test, so a new one has to be reviewed.
+ */
+const REPLACES_STORED: Record<string, string> = {
+  archiveProject: "retires the project",
+  archiveRuleset: "retires the ruleset",
+  cancelGeneration: "abandons the running job",
+  publish: "retires the previously active version",
+  replaceTests: "overwrites the stored test suite",
+  setBundleContract: "overwrites or clears the stored contract",
+  setFieldSpec: "overwrites or clears the stored field spec",
+  updateRulebook: "overwrites the stored name, slug, description or hints",
+};
+const ADDS_ONLY: Record<string, string> = {
+  addDomainGuidance: "adds a hint",
+  addGuidance: "adds a hint",
+  addTests: "called only on a project created in the same call",
+  createProject: "creates a project",
+  createRulebook: "creates a rulebook",
+  discoverFields: "keeps stored fields and appends new ones",
+  discoverSections: "returns sections; spends the provider key",
+  generateAndTest: "stores a new draft ruleset; earlier rulesets stay",
+  reviewProject: "records a review",
+  runTests: "records a test run",
+  uploadSourceText: "adds a source document",
+};
+/** Tools whose replacing call only ever touches a project they created in the same call. */
+const TARGETS_OWN_NEW_PROJECT = new Set(["aethis_create_ruleset"]);
+
 /** Client method name -> HTTP verbs it sends, following calls to other client methods. */
 function clientVerbs(): Map<string, Set<string>> {
   const starts = [...CLIENT_SRC.matchAll(/^  (?:private\s+)?async\s+([a-zA-Z_]+)\s*\(/gm)]
@@ -253,7 +285,29 @@ describe("mutation parity: mutating flag vs actual client calls", () => {
     expect(offenders, `read-only tools that spend a provider key: ${offenders.join(", ")}`).toEqual([]);
   });
 
-  it("publish is destructive: it retires the active version it replaces", () => {
-    expect(toolAnnotations("aethis_publish").destructiveHint).toBe(true);
+  it("every writing client method a tool calls is reviewed as replacing or adding", () => {
+    const called = new Set(Object.keys(TOOL_CAPABILITIES).flatMap(clientCalls).filter((m) => WRITERS.has(m)));
+    const reviewed = [...Object.keys(REPLACES_STORED), ...Object.keys(ADDS_ONLY)];
+    expect([...reviewed].sort(), "the two lists must cover exactly the writing methods, once each").toEqual([...called].sort());
+  });
+
+  it("a tool excused as writing to its own new project creates one and accepts no project_id", () => {
+    for (const name of TARGETS_OWN_NEW_PROJECT) {
+      expect(clientCalls(name), name).toContain("createProject");
+      expect(BODIES.get(name), name).not.toContain("args.project_id");
+    }
+  });
+
+  it("a tool sends destructiveHint: true if and only if it replaces or removes stored content", () => {
+    const problems: string[] = [];
+    for (const name of Object.keys(TOOL_CAPABILITIES)) {
+      const replaces = TARGETS_OWN_NEW_PROJECT.has(name)
+        ? [] : clientCalls(name).filter((m) => m in REPLACES_STORED);
+      const hint = toolAnnotations(name).destructiveHint;
+      if (hint !== replaces.length > 0) {
+        problems.push(`${name}: destructiveHint is ${hint}, but it calls [${replaces.map((m) => `${m}: ${REPLACES_STORED[m]}`).join("; ")}]`);
+      }
+    }
+    expect(problems, problems.join("\n")).toEqual([]);
   });
 });

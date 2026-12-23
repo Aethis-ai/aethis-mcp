@@ -469,7 +469,7 @@ export const TOOL_ENDPOINT_MAP: Record<string, ToolMapEntry> = {
         body: { label: "label", name: "name" },
       },
     ],
-    // Skips this server's own pre-publish test run; never sent to the API.
+    // Ignores a failing result from this server's own pre-publish test run; never sent to the API.
     mcpOnly: ["force"],
   },
 

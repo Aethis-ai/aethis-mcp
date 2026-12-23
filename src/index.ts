@@ -2095,9 +2095,9 @@ const robotHintsField = z
 //   - `auth`      — "anonymous" (no API key) vs "api_key" (tenant-scoped).
 //   - `mutating`  — does the tool change server-side state, or spend the user's
 //     provider key?
-//   - `destructive` — a mutation that removes/retires existing content.
+//   - `destructive` — a mutation that overwrites, removes or retires existing content.
 //
-// Three invariants are asserted deterministically in tests/tool-capabilities.test.ts:
+// Four invariants are asserted deterministically in tests/tool-capabilities.test.ts:
 //   1. Containment: no `auth: "anonymous"` tool is `mutating` — anonymous
 //      (no-key) callers have read-only capability only.
 //   2. Parity: the `auth` classification here matches which handlers actually
@@ -2105,6 +2105,8 @@ const robotHintsField = z
 //      cannot silently drift from the code.
 //   3. Mutation parity: `mutating` matches the HTTP verbs the handler's client
 //      calls send, apart from a short reviewed list of read-only POSTs.
+//   4. Destructive parity: `destructive` matches a reviewed list of the client
+//      methods that replace or remove stored content.
 //
 // MCP tool annotations (readOnlyHint / destructiveHint / openWorldHint) are
 // derived from this registry so a host can render correct destructive/read
@@ -2126,7 +2128,7 @@ export interface ToolCapability {
   hybrid?: boolean;
   /** Does the tool change server-side state, or spend the user's provider key? */
   mutating: boolean;
-  /** A mutation that removes or retires existing content. */
+  /** A mutation that overwrites, removes or retires existing content. */
   destructive?: boolean;
   /** Repeating the call with the same args has no additional effect. */
   idempotent?: boolean;
@@ -2167,13 +2169,13 @@ export const TOOL_CAPABILITIES: Record<string, ToolCapability> = {
   aethis_discover_fields: { auth: "api_key", mutating: true, title: "Discover input fields" },
   aethis_review_project: { auth: "api_key", mutating: true, title: "Review authoring project" },
   aethis_create_rulebook: { auth: "api_key", mutating: true, title: "Create rulebook" },
-  aethis_update_rulebook: { auth: "api_key", mutating: true, idempotent: true, title: "Update rulebook" },
+  aethis_update_rulebook: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Update rulebook" },
   aethis_create_ruleset: { auth: "api_key", mutating: true, title: "Create ruleset (TDD)" },
   aethis_set_tests: { auth: "api_key", mutating: true, destructive: true, title: "Replace complete test suite" },
   aethis_add_guidance: { auth: "api_key", mutating: true, title: "Add project guidance" },
   aethis_add_domain_guidance: { auth: "api_key", mutating: true, title: "Add domain guidance" },
-  aethis_set_field_spec: { auth: "api_key", mutating: true, idempotent: true, title: "Set field spec" },
-  aethis_set_bundle_contract: { auth: "api_key", mutating: true, idempotent: true, title: "Set bundle contract" },
+  aethis_set_field_spec: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Set field spec" },
+  aethis_set_bundle_contract: { auth: "api_key", mutating: true, destructive: true, idempotent: true, title: "Set bundle contract" },
   aethis_refine_sections: { auth: "api_key", mutating: true, title: "Refine sections" },
   aethis_refine_fields: { auth: "api_key", mutating: true, title: "Refine fields" },
   aethis_generate_and_test: { auth: "api_key", mutating: true, title: "Generate and test rules" },
@@ -2772,7 +2774,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "Publish the latest rule ruleset. Runs tests first and refuses if any fail; the API runs its own check and also refuses. Retires the project's previously active ruleset.",
     {
       project_id: z.string().describe("The project ID"),
-      force: z.boolean().optional().describe("Skip this server's own test run result and send the publish request anyway. The API still refuses if a test fails, so this does not publish a failing ruleset."),
+      force: z.boolean().optional().describe("Send the publish request even when this server's own test run fails. The tests still run, and the API still refuses if one fails, so this does not publish a failing ruleset."),
       label: z.string().optional().describe("Human-readable label for this ruleset version, e.g. 'v5 — raw facts, date arithmetic'. Stored on the ruleset and shown in aethis_list_rulesets."),
       name: z.string().optional().describe("Override the human-readable section name for this ruleset. When omitted, the ruleset keeps the name set at generation time (a titlecase of section_id, e.g. 'income_check' → 'Income Check'). Section names are surfaced in rulebook responses so end users can see which sections compose a rulebook."),
     },
@@ -2908,7 +2910,7 @@ For interactive eligibility checks where you don't have all inputs upfront:
 
 ## Key Facts
 - Decisions are deterministic: same inputs always produce the same output
-- Decisions are fast (<1ms median inside the engine, plus network time) — no LLM at inference time, pure constraint evaluation
+- No language model runs at decision time — a decision is pure constraint evaluation
 - The decision API needs no authentication — only the ruleset_id is required
 - Use aethis_explain to show users what rules apply before they start`;
 }
@@ -3070,7 +3072,7 @@ async function main(): Promise<void> {
         "- Decision tools (aethis_decide, aethis_schema, aethis_explain, aethis_next_question) need no authentication",
         "- aethis_discover_rulesets is the no-auth catalogue browser — use it whenever the user wants to explore what's available without committing to a tenant",
         "- Authoring tools need an API key (AETHIS_API_KEY or 'aethis login')",
-        "- Decisions are deterministic, <1ms median inside the engine, no LLM at inference time — all rules are pre-compiled",
+        "- Decisions are deterministic, no LLM at inference time — all rules are pre-compiled",
         "",
         "## Reporting decisions",
         "- Every factual claim in your prose must trace to a field in the tool response. If it is not in the JSON, do not assert it.",
