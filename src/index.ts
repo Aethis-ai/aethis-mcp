@@ -2696,7 +2696,9 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
         key: z.string().describe("Expected field key, e.g. 'applicant.annual_income'"),
         sort: z.string().describe("Expected field type: Bool, Int, Enum, Date, Duration, String"),
         enum_values: z.array(z.string()).optional().describe("For Enum fields: the expected allowed values. Omit to skip enum value check."),
-      })).min(1).describe("The fields you expect to find in the discovered field set"),
+      // Passthrough: the API owns this contract and rejects names it does not
+      // know, so stripping them here would hide them from the caller (#74).
+      }).passthrough()).min(1).describe("The fields you expect to find in the discovered field set"),
     },
     toolAnnotations("aethis_validate_fields"),
     (args) => handlers.aethis_validate_fields(args),
@@ -2709,7 +2711,8 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
     "Mismatches (missing fields, wrong types, wrong enum values) generate guidance hints automatically and appear in the validation_result block. " +
     "Call this BEFORE running aethis_discover_fields when the SME has already defined the field vocabulary. " +
     "The spec is persisted on the project and survives across sessions. " +
-    "Optionally provide ordered notes for a field. Omit notes to leave existing note guidance unchanged; pass an empty list to clear it.",
+    "Optionally provide ordered notes for a field. Omit notes to leave existing note guidance unchanged; pass an empty list to clear it. " +
+    "Other field properties, for example value_space, enum_labels, canonical_field and options_by, are sent to the API unchanged, and the API rejects names it does not know.",
     {
       project_id: z.string().describe("The project ID"),
       expected_fields: z.array(z.object({
@@ -2721,7 +2724,7 @@ export function registerTools(server: McpServer, handlers: ToolHandlers): void {
           source: z.string().optional().describe("Optional source label for this note"),
           metadata: z.record(jsonObjectKey, z.unknown()).optional().describe("Optional JSON metadata for this note"),
         }).strict()).optional().describe("Ordered field notes. Omit to leave existing notes unchanged; pass [] to clear them."),
-      })).min(1).describe("The fields the SME expects to be discovered for this project"),
+      }).passthrough()).min(1).describe("The fields the SME expects to be discovered for this project"),
     },
     toolAnnotations("aethis_set_field_spec"),
     (args) => handlers.aethis_set_field_spec(args),

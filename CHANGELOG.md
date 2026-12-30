@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.1 (2026-12-30)
+
+- **Fixed:** `aethis_set_field_spec` and `aethis_validate_fields` silently dropped any field property their input schema did not list, such as `value_space`, `enum_labels`, `canonical_field` and `options_by`, and reported success. They now send every property to the API, which applies the ones it knows and rejects the rest (#74).
+- **Fixed:** a request the API refused as invalid showed only `HTTP 422`. The error now says where each problem is and what it is.
+
 ## 0.25.0 (2026-12-23)
 
 - **Changed:** `aethis_discover_sections`, `aethis_discover_fields` and `aethis_review_project` are no longer labelled read-only. They write to the server or can spend your model provider key, so your client may now ask before running them (#70).
