@@ -235,6 +235,14 @@ export class AethisClient {
           const rawDetail = json.detail;
           if (typeof rawDetail === "string") {
             detail = rawDetail;
+          } else if (Array.isArray(rawDetail)) {
+            // Request-validation errors: name each refused location. `input`
+            // echoes what was sent, so it is left out.
+            const problems = (rawDetail as Array<{ loc?: unknown; msg?: unknown } | null>)
+              .flatMap((p) => typeof p?.msg === "string"
+                ? [`${Array.isArray(p.loc) ? `${p.loc.join(".")}: ` : ""}${p.msg}`]
+                : []);
+            detail = problems.slice(0, 10).join("; ") || `HTTP ${resp.status}`;
           } else if (rawDetail && typeof rawDetail === "object") {
             const payload = rawDetail as Record<string, unknown>;
             reasonCode = typeof payload.reason_code === "string" ? payload.reason_code : undefined;

@@ -982,6 +982,26 @@ describe("sanitizeProgressDetail", () => {
     expect(sanitizeProgressDetail(raw)).toBe(raw);
   });
 
+  it("names the refused property from a list-shaped 422 detail, without echoing its value", async () => {
+    const body = {
+      detail: [{ type: "extra_forbidden", loc: ["body", "expected_fields", 0, "value_spaec"], msg: "Extra inputs are not permitted", input: "submitted-value" }],
+    };
+    const fetchFn = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      headers: new Headers(),
+      json: async () => body,
+      text: async () => JSON.stringify(body),
+    } as unknown as Response);
+    const client = new AethisClient("ak_test", "https://api.aethis.ai", { fetchFn, retryDelayMs: 0 });
+
+    const error = await client.setFieldSpec("p_1", [{ key: "k", sort: "Bool" }]).catch((e: unknown) => e);
+
+    expect((error as AethisAPIError).detail).toBe(
+      "body.expected_fields.0.value_spaec: Extra inputs are not permitted",
+    );
+  });
+
   it("redacts control chars even when AETHIS_MCP_VERBOSE would gate full output (helper itself ignores the env)", () => {
     // sanitizeProgressDetail is invariant under env; the env gate is in
     // the caller. Confirm by setting and unsetting.

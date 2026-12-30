@@ -2435,3 +2435,29 @@ describe("retained passages in the acceptance contract", () => {
     expect(bad.isError).toBe(true);
   });
 });
+
+// #74: the engine owns the field-spec contract, so the tool schema must not
+// strip properties it does not list.
+describe("field spec tools forward unlisted properties (#74)", () => {
+  const field = {
+    key: "vehicle.model",
+    sort: "Enum",
+    value_space: "shared/vehicle-models",
+    enum_labels: { corolla: "Corolla" },
+    canonical_field: "customer.vehicle_model",
+    options_by: { field: "vehicle.make", map: { toyota: ["corolla"] } },
+    not_a_property: true,
+  };
+
+  it.each([
+    ["aethis_set_field_spec", "setFieldSpec"],
+    ["aethis_validate_fields", "validateFields"],
+  ] as const)("%s sends every property to the API", async (tool, method) => {
+    const call = vi.fn().mockResolvedValue({});
+    await callToolThroughSdk(mockClient({ [method]: call }), tool, {
+      project_id: "p_1",
+      expected_fields: [field],
+    });
+    expect(call).toHaveBeenCalledWith("p_1", [field]);
+  });
+});
