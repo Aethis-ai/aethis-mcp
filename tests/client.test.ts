@@ -982,6 +982,17 @@ describe("sanitizeProgressDetail", () => {
     expect(sanitizeProgressDetail(raw)).toBe(raw);
   });
 
+  it("keeps the rejection the API appends, which starts past the 120 cap", () => {
+    const head = "Turn 7/20: " + "x".repeat(200);
+    const rejection = "PARSE ERROR: line 4: Unknown Operator value: STARTS_WITH\x1b " + "y".repeat(400);
+    const out = sanitizeProgressDetail(`${head} — last rejection: ${rejection}`);
+    expect(out.startsWith(`${head.slice(0, 120)}… — last rejection: PARSE ERROR`)).toBe(true);
+    expect(out).toContain("Unknown Operator value: STARTS_WITH ");
+    expect(out).not.toContain("\x1b");
+    // The rejection is capped too: 300 characters, as the API sends at most.
+    expect(out.split(" — last rejection: ")[1].length).toBe(301);
+  });
+
   it("names the refused property from a list-shaped 422 detail, without echoing its value", async () => {
     const body = {
       detail: [{ type: "extra_forbidden", loc: ["body", "expected_fields", 0, "value_spaec"], msg: "Extra inputs are not permitted", input: "submitted-value" }],
