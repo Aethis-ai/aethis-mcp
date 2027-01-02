@@ -59,6 +59,8 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "host.docker.i
 const DEFAULT_POLL_INTERVAL_MS = 3000;
 const DEFAULT_POLL_TIMEOUT_MS = 300_000; // 5 minutes
 const PROGRESS_DETAIL_MAX_CHARS = 120;
+const REJECTION_MARKER = " — last rejection: ";
+const REJECTION_MAX_CHARS = 300;
 // Match the engine's inexpensive syntax guard.  Count only meaningful digits
 // so harmless leading zeroes can still be canonicalised without accepting an
 // arbitrarily large integer string.
@@ -101,13 +103,18 @@ const PROGRESS_DETAIL_CONTROL_RE = /[\x00-\x08\x0A-\x1F\x7F]/g;
 
 /**
  * Strip control characters from `progress_detail` text before writing it to
- * stderr, and cap the length at `PROGRESS_DETAIL_MAX_CHARS`. Exported so the
- * test suite can exercise the redaction directly.
+ * stderr, and cap the length at `PROGRESS_DETAIL_MAX_CHARS`. The API appends
+ * what it last rejected to the end of the line, so that part has its own cap
+ * and is not lost to the first one. Exported so the test suite can exercise
+ * the redaction directly.
  */
 export function sanitizeProgressDetail(s: string): string {
   const stripped = s.replace(PROGRESS_DETAIL_CONTROL_RE, "");
-  if (stripped.length <= PROGRESS_DETAIL_MAX_CHARS) return stripped;
-  return stripped.slice(0, PROGRESS_DETAIL_MAX_CHARS) + "…";
+  const cap = (text: string, max: number) => (text.length <= max ? text : text.slice(0, max) + "…");
+  const at = stripped.indexOf(REJECTION_MARKER);
+  if (at < 0) return cap(stripped, PROGRESS_DETAIL_MAX_CHARS);
+  const rejection = stripped.slice(at + REJECTION_MARKER.length);
+  return cap(stripped.slice(0, at), PROGRESS_DETAIL_MAX_CHARS) + REJECTION_MARKER + cap(rejection, REJECTION_MAX_CHARS);
 }
 
 export interface AethisClientOptions {

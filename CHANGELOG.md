@@ -8,6 +8,7 @@
 
 - **Fixed:** `aethis_set_field_spec` and `aethis_validate_fields` silently dropped any field property their input schema did not list, such as `value_space`, `enum_labels`, `canonical_field` and `options_by`, and reported success. They now send every property to the API, which applies the ones it knows and rejects the rest (#74).
 - **Fixed:** a request the API refused as invalid showed only `HTTP 422`. The error now says where each problem is and what it is.
+- **Fixed:** while rules were generating, the progress line was cut at 120 characters, which usually removed what the API said it had last rejected. That part of the line is now kept, up to 300 characters.
 
 ## 0.25.0 (2026-12-23)
 
